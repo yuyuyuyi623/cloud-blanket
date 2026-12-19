@@ -2,7 +2,7 @@
 // 目的 1：满足 Android Chromium（Chrome/Edge）的 PWA 安装性要求——
 //        没有带 fetch handler 的 SW，浏览器不认这个站"可安装"，菜单里连
 //        「添加到主屏幕」都不会出现（实测 2026-11-24 羽翼真机）。
-// 目的 2：接「分享到云朵被子」——用户在通知栏/下载管理器把 zip 分享给本 App 时，
+// 目的 2：接「分享到云朵被子」——用户把 zip 或普通文件分享给本 App 时，
 //        浏览器会 POST 到 share_target.action（./share-target）。这里把文件暂存进
 //        Cache，然后 303 跳回首页，由页面取走并直接进导入流程（省掉用户找文件）。
 //
@@ -48,7 +48,7 @@ async function handleShare(request) {
           headers: {
             // 文件名靠自定义头捎回去：缓存里只存 body，原文件名会丢
             'x-cb-filename': encodeURIComponent(file.name || 'shared-export.zip'),
-            'x-cb-type': file.type || 'application/zip',
+            'x-cb-type': file.type || 'application/octet-stream',
           },
         })
       )

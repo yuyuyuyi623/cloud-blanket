@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
   IconPaperclipOutline16,
   IconSendOutline16,
@@ -23,11 +23,12 @@ import { IconButton } from '../base/IconButton.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
-import { ACCEPT, useUploads } from '../../services/attachments.js'
+import { useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { VoiceButton } from './VoiceButton.js'
 import { Spectrum } from './Spectrum.js'
+import { UploadSheet, type UploadChoice } from './UploadSheet.js'
 import { useTranslate } from '../../i18n/index.js'
 import styles from './ChatInput.module.css'
 
@@ -49,7 +50,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const galleryInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [uploadOpen, setUploadOpen] = useState(false)
 
   const acceptFiles = (files: File[]) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
@@ -77,6 +81,28 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     [sessionId]
   )
   const dragging = useFileDrop(acceptFiles)
+
+  const pickFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    acceptFiles(Array.from(event.target.files ?? []))
+    event.target.value = ''
+  }
+
+  const openUploadSheet = () => {
+    if (!importingHistory && ensureApiKey()) {
+      setUploadOpen(true)
+    }
+  }
+
+  const pickUpload = (choice: UploadChoice) => {
+    setUploadOpen(false)
+    const input =
+      choice === 'camera'
+        ? cameraInputRef.current
+        : choice === 'gallery'
+          ? galleryInputRef.current
+          : fileInputRef.current
+    input?.click()
+  }
 
   /** 转写结果插入到光标处，并把光标移到插入内容之后 */
   const voice = useVoiceInput((transcript) => {
@@ -198,18 +224,31 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             icon={<IconPaperclipOutline16 />}
             tooltip={t('uploadFile')}
             disabled={importingHistory}
-            onClick={() => ensureApiKey() && fileInputRef.current?.click()}
+            onClick={openUploadSheet}
           />
           <input
             ref={fileInputRef}
             type="file"
             multiple
             hidden
-            accept={ACCEPT}
-            onChange={(event) => {
-              acceptFiles(Array.from(event.target.files ?? []))
-              event.target.value = ''
-            }}
+            accept="*/*"
+            onChange={pickFiles}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            hidden
+            accept="image/*"
+            capture="environment"
+            onChange={pickFiles}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            multiple
+            hidden
+            accept="image/*"
+            onChange={pickFiles}
           />
           {streaming && sessionId ? (
             <button
@@ -237,6 +276,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       {dragging ? <DragMask /> : null}
+      {uploadOpen ? (
+        <UploadSheet onPick={pickUpload} onClose={() => setUploadOpen(false)} />
+      ) : null}
     </div>
   )
 }

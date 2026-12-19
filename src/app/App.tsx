@@ -7,8 +7,10 @@ import {
   initChat,
   retrySaveSessions,
   selectSession,
+  startNormalChat,
   useChatStore,
 } from '../services/chat/store.js'
+import { addDraftFiles } from '../services/chat/drafts.js'
 import { SearchPanel } from '../components/search/SearchPanel.js'
 import { closeSearchPanel } from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
@@ -26,6 +28,8 @@ import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { BlanketImportDialog } from '../components/blanket/BlanketImportDialog.js'
+import { NewBlanketDialog } from '../components/blanket/NewBlanketDialog.js'
+import { StandardRepoPanel } from '../components/standards/StandardRepoPanel.js'
 import { chooseArchive, openBlanketImport, useBlanketImport } from '../services/memory/importState.js'
 import { clearShareParam, takeSharedArchive } from '../services/memory/sharedImport.js'
 import { BlanketSidePanel } from '../components/blanket/BlanketSidePanel.js'
@@ -106,8 +110,19 @@ export const App = () => {
       if (!shared) {
         return
       }
-      openBlanketImport()
-      void chooseArchive(shared)
+      const isZip = /\.zip$/i.test(shared.name) || /zip/i.test(shared.type)
+      if (isZip) {
+        openBlanketImport()
+        void chooseArchive(shared)
+        return
+      }
+      startNormalChat()
+      const error = addDraftFiles(null, [shared], useSettings.getState().apiKey ?? '')
+      if (error) {
+        showToast(error)
+      } else {
+        showToast({ key: 'sharedFileAttached' })
+      }
     })()
   }, [])
 
@@ -172,7 +187,9 @@ export const App = () => {
         <BlanketSidePanel />
       </div>
       <SettingsDialog />
+      <StandardRepoPanel />
       <BlanketImportDialog />
+      <NewBlanketDialog />
       <Toast />
     </>
   )

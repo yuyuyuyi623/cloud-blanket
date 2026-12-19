@@ -1,5 +1,6 @@
 /**
- * 接「分享到云朵被子」暂存的包（配套 public/sw.js 的 SHARE_CACHE）。
+ * 接「分享到云朵被子」暂存的文件（配套 public/sw.js 的 SHARE_CACHE）：zip 进被子导入，
+ * 图片、文档等普通文件放进新对话的附件草稿。
  *
  * 为什么需要这一层：手机用户在通知栏/下载管理器里把 zip 分享给本 App，
  * 浏览器只会 POST 到 share_target.action，页面拿不到 File；SW 把 body 存进
@@ -43,7 +44,9 @@ export async function takeSharedArchive(): Promise<File | null> {
         // 头里编码坏了就用默认名，反正解析只看内容不看名字
       }
     }
-    const type = response.headers.get('x-cb-type') || 'application/zip'
+    const headerType = response.headers.get('x-cb-type') || ''
+    // 通用二进制类型交给扩展名识别图片/文档，不把 png 误判成 user_data
+    const type = headerType === 'application/octet-stream' ? '' : headerType
     return new File([blob], name, { type })
   } catch {
     return null

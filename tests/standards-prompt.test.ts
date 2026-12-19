@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import {
+  STANDARDS_WRAPPER,
+  TIME_SENSITIVE_RULE,
+  buildNormalSystemPrompt,
+  buildTeacherSystemPrompt,
+} from '../src/services/standards/prompts.js'
+import type { StandardFile } from '../src/services/standards/github.js'
+import { buildStableSegment } from '../engine/context.js'
+import { normalizePack } from '../engine/pack.js'
+
+const files: StandardFile[] = [
+  { name: '判断标准.md', text: '先查最新再判' },
+  { name: '我的现状.md', text: '截至日期：2026-12-20' },
+]
+
+describe('提示词分流', () => {
+  it('普通对话带时效规则', () => {
+    const prompt = buildNormalSystemPrompt()
+    expect(prompt).toContain('该助手为DeepSeek')
+    expect(prompt).toContain(TIME_SENSITIVE_RULE)
+  })
+
+  it('掌灯人带判断风格、标准正文和时效规则', () => {
+    const prompt = buildTeacherSystemPrompt(files)
+    expect(prompt).toContain('掌灯人')
+    expect(prompt).toContain('给判断不给安慰')
+    expect(prompt).toContain(STANDARDS_WRAPPER)
+    expect(prompt).toContain('【判断标准.md】')
+    expect(prompt).toContain('先查最新再判')
+    expect(prompt).toContain('【我的现状.md】')
+    expect(prompt).toContain('截至日期：2026-12-20')
+    expect(prompt).toContain(TIME_SENSITIVE_RULE)
+  })
+
+  it('没连接标准仓库时按基础风格，不编标准', () => {
+    const prompt = buildTeacherSystemPrompt(null)
+    expect(prompt).toContain('掌灯人')
+    expect(prompt).toContain(TIME_SENSITIVE_RULE)
+    expect(prompt).not.toContain(STANDARDS_WRAPPER)
+  })
+
+  it('被子稳定段不掺时效规则和标准（被子角色扮演不受影响）', () => {
+    const stable = buildStableSegment(
+      normalizePack({
+        version: 1,
+        persona: { name: '测试', card: '人格卡内容' },
+        coreMemories: [],
+        memories: [],
+        facts: [],
+        summary: '',
+        diary: [],
+      })
+    )
+    expect(stable).toContain('人格卡内容')
+    expect(stable).not.toContain(TIME_SENSITIVE_RULE)
+    expect(stable).not.toContain(STANDARDS_WRAPPER)
+  })
+})

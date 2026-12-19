@@ -24,6 +24,8 @@ import {
   useBlankets,
 } from '../memory/blanketStore.js'
 import { getBlanketMemory, syncChatSession } from '../memory/load.js'
+import { buildNormalSystemPrompt, buildTeacherSystemPrompt } from '../standards/prompts.js'
+import { useStandards } from '../standards/store.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import {
@@ -44,6 +46,7 @@ import {
   toRequestMessages,
   trimServerToolCalls,
 } from './reply.js'
+import { acceptAutoTitle, beginAutoTitle, cancelAutoTitle } from './titleGate.js'
 import {
   toSessionSummary,
   type AssistantMessage,
@@ -57,8 +60,6 @@ import {
 
 /** deepseek-flash 同时支持深度思考与图片输入 */
 const MODEL: ChatModel = 'deepseek-flash'
-/** 所有生成请求统一携带的助手身份说明 */
-const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -104,6 +105,11 @@ type ChatState = {
    * 没有这行字，还没聊过的被子点进去跟原来的欢迎页长得一模一样，用户会以为点了没反应。
    */
   pendingBlanketId: string | null
+  /**
+   * 掌灯人入口的待入标记：从"掌灯人"按钮开新对话、还没发第一句话时先记下，
+   * 第一句话创建的会话带上 mode:'teacher'。普通/被子入口会把它清掉。
+   */
+  pendingTeacher: boolean
   /** 正在生成回复的会话 */
   streaming: Record<string, AbortController>
 }
@@ -119,6 +125,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionSaveErrors: {},
   activeId: null,
   pendingBlanketId: null,
+  pendingTeacher: false,
   streaming: {},
 }))
 
@@ -537,13 +544,29 @@ const bindBlanketChat = async (sessionId: string): Promise<void> => {
 
 /** 从被子入口进入聊天：先记下被子，再开一个新对话框等第一句话 */
 export const armBlanketChat = (blanketId: string): void => {
-  set({ pendingBlanketId: blanketId })
+  set({ pendingBlanketId: blanketId, pendingTeacher: false })
 }
 
 /** 离开被子入口（点"新对话"、点别的会话）：下一句话不再绑到被子上 */
 export const disarmBlanketChat = (): void => {
   if (get().pendingBlanketId !== null) {
     set({ pendingBlanketId: null })
+  }
+}
+
+/** 从"普通"按钮新建对话：清掉待入的被子/掌灯人标记 */
+export const startNormalChat = (): void => {
+  if (!get().importingHistory) {
+    set({ pendingBlanketId: null, pendingTeacher: false })
+    newChat()
+  }
+}
+
+/** 从"掌灯人"按钮新建对话：第一句话创建的会话会带上 mode:'teacher' */
+export const startTeacherChat = (): void => {
+  if (!get().importingHistory) {
+    set({ pendingBlanketId: null, pendingTeacher: true })
+    newChat()
   }
 }
 
@@ -559,7 +582,7 @@ export const selectSession = (id: string) => {
   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
     // 点开别的会话说明放弃了"从被子开始聊"的入口，别把下一句话误绑到被子上
     touchSession(id)
-    set({ activeId: id, pendingBlanketId: null })
+    set({ activeId: id, pendingBlanketId: null, pendingTeacher: false })
     void ensureSessionLoaded(id)
     trimSessionCache()
   }
@@ -571,7 +594,7 @@ export const renameSession = (id: string, title: string) => {
   }
   const controller = getStreamController(id)
   if (controller) {
-    titleRequests.delete(controller)
+    cancelAutoTitle(controller, titleRequests)
   }
   if (getSession(id)) {
     updateSession(id, (session) => ({ ...session, title }))
@@ -668,6 +691,7 @@ export const restoreSession = async (id: string): Promise<void> => {
     title: summary.title,
     createdAt: summary.createdAt,
     updatedAt: summary.updatedAt,
+    ...(summary.mode !== undefined ? { mode: summary.mode } : {}),
   }
   set((state) => ({
     trashedSessions: state.trashedSessions.filter((session) => session.id !== id),
@@ -752,6 +776,7 @@ export const sendMessage = (targetSessionId: string | null) => {
     return false
   }
   if (sessionId === null) {
+    const mode = get().pendingTeacher ? 'teacher' : undefined
     const session: Session = {
       id: createId(),
       title: '',
@@ -759,6 +784,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       updatedAt: now,
       messages: [],
       rootMessageId: null,
+      ...(mode !== undefined ? { mode } : {}),
     }
     sessionId = session.id
     touchSession(session.id)
@@ -766,6 +792,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       sessions: [toSessionSummary(session), ...state.sessions],
       sessionCache: { ...state.sessionCache, [session.id]: session },
       activeId: session.id,
+      pendingTeacher: false,
     }))
     // 从被子入口发的第一句话：把新会话绑回被子（同步段先设标题，标题请求就不会抢）
     void bindBlanketChat(sessionId)
@@ -1256,14 +1283,13 @@ const recordReplyUsage = (
 
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
   const controller = new AbortController()
-  if (!getSession(sessionId)?.title) {
-    titleRequests.add(controller)
-  }
+  beginAutoTitle(getSession(sessionId)?.title, controller, titleRequests)
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   // 被子模式：会话绑在某床被子上 → 稳定段换成蒸出来的记忆包，动态段每轮按提问现算。
   // 装配失败（被子被删、原料损坏）就退回普通模式，聊天不该因为记忆层挂掉而发不出去。
   const blanket = blanketOfSession(sessionId)
   const blanketMemory = blanket ? await getBlanketMemory(blanket.id) : undefined
+  const teacher = getSession(sessionId)?.mode === 'teacher'
   // 请求参数落定：显式传入（深挖/续写/重试）> 被子档位 > 全局档位。
   // 快照写回回复本体，UI 展示与账本归因读的都是它。
   const params =
@@ -1305,7 +1331,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         persist(sessionId)
         requestTs = Date.now()
         // 稳定段与动态段先把预算占住（A4）：历史只剩多少用多少，稳定段/动态段一分不让。
-        const stable = blanketMemory ? buildStableSegment(blanketMemory.record.pack) : SYSTEM_PROMPT
+        const stable = blanketMemory
+          ? buildStableSegment(blanketMemory.record.pack)
+          : teacher
+            ? buildTeacherSystemPrompt(useStandards.getState().cache?.files ?? null)
+            : buildNormalSystemPrompt()
         // 续接历史（v1.0.2 层二）：seed 占用"历史位置"，随真实对话单调退场，到 0 就完全消失。
         const realRounds = getContextRounds(prepared.history)
         const realMessages = realRounds.reduce(
@@ -1360,14 +1390,15 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           if (
             event.type === 'message_delta' &&
             (event.delta.stop_reason === 'end_turn' || event.delta.stop_reason === 'max_tokens') &&
-            event.delta.title?.trim() &&
-            titleRequests.has(controller) &&
             !controller.signal.aborted &&
             !get().importingHistory
           ) {
-            const title = event.delta.title.trim()
-            updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
-            titleRequests.delete(controller)
+            const title = acceptAutoTitle(controller, titleRequests, event.delta.title)
+            if (title) {
+              updateSession(sessionId, (session) =>
+                session.title ? session : { ...session, title }
+              )
+            }
           }
           reply = applyEvent(reply, event, Date.now(), blockIndexes)
           if (document.visibilityState === 'hidden') {
@@ -1437,7 +1468,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       }
     }
   } finally {
-    titleRequests.delete(controller)
+    cancelAutoTitle(controller, titleRequests)
     streamFlushes.delete(sessionId)
     cancelAnimationFrame(frame)
     // 落档裁剪（2026-11-26 经济方案）：所有结束路径共用这一个落档口，

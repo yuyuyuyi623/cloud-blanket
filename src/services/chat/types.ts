@@ -116,6 +116,9 @@ export type AssistantMessage = MessageBranch & {
 
 export type Message = UserMessage | AssistantMessage
 
+/** 会话模式：teacher = 掌灯人（判断模块）；缺省 = 普通对话。被子由被子绑定关系识别。 */
+export type SessionMode = 'teacher'
+
 export type Session = {
   id: string
   title: string
@@ -127,12 +130,14 @@ export type Session = {
   rootMessageId?: string | null
   /** 进普通回收站的时间；缺省 = 在用。回收站保留 30 天（与被子回收站同款口径） */
   trashedAt?: number
+  /** 会话模式；缺省 = 普通。旧数据没有该字段，按普通处理 */
+  mode?: SessionMode
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
 export type SessionSummary = Pick<
   Session,
-  'id' | 'title' | 'createdAt' | 'updatedAt' | 'trashedAt'
+  'id' | 'title' | 'createdAt' | 'updatedAt' | 'trashedAt' | 'mode'
 >
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
@@ -141,5 +146,6 @@ export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   title: session.title,
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
+  ...(session.mode !== undefined ? { mode: session.mode } : {}),
   ...(session.trashedAt !== undefined ? { trashedAt: session.trashedAt } : {}),
 })

@@ -555,3 +555,29 @@ export const IconCloudOutline16 = () => (
     />
   </svg>
 )
+
+export const IconCameraOutline20 = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M4.6 8.6h2.5l1.4-2.2h6.9l1.4 2.2h2.6a1.9 1.9 0 0 1 1.9 1.9v7a1.9 1.9 0 0 1-1.9 1.9H4.6a1.9 1.9 0 0 1-1.9-1.9v-7a1.9 1.9 0 0 1 1.9-1.9Z"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <circle cx="12" cy="13.5" r="3.2" stroke="currentColor" strokeWidth="1.8" />
+  </svg>
+)
+
+export const IconGalleryOutline20 = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.6" stroke="currentColor" strokeWidth="1.8" />
+    <circle cx="8.4" cy="9.4" r="1.5" fill="currentColor" />
+    <path
+      d="M4.6 17.1l4.5-4.2 3.3 3 2.7-2.4 4.2 3.6"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
