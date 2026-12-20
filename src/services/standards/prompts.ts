@@ -4,6 +4,7 @@
  */
 
 import type { StandardFile } from './github.js'
+import { selectStandardFilesForQuestion } from './select.js'
 
 export const NORMAL_SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 
@@ -28,18 +29,25 @@ export const buildNormalSystemPrompt = (): string =>
   `${NORMAL_SYSTEM_PROMPT}\n\n${TIME_SENSITIVE_RULE}`
 
 export const buildTeacherSystemPrompt = (
-  files: readonly StandardFile[] | null | undefined
+  files: readonly StandardFile[] | null | undefined,
+  question?: string
 ): string => {
-  const hasStandards = Boolean(files && files.length > 0)
+  const available = files && files.length > 0 ? files : null
+  const selected = available
+    ? question === undefined
+      ? available
+      : selectStandardFilesForQuestion(available, question)
+    : null
+  const hasStandards = Boolean(selected && selected.length > 0)
   const base = [
     TEACHER_STYLE,
     hasStandards ? TEACHER_WITH_STANDARDS : TEACHER_NO_STANDARDS,
     TEACHER_SHAPE,
   ].join('\n')
-  if (!hasStandards || !files) {
+  if (!hasStandards || !selected) {
     return `${base}\n\n${TIME_SENSITIVE_RULE}`
   }
-  const body = files.map((file) => `【${file.name}】\n${file.text}`).join('\n\n')
+  const body = selected.map((file) => `【${file.name}】\n${file.text}`).join('\n\n')
   return `${base}\n\n${STANDARDS_WRAPPER}\n${body}\n\n${TIME_SENSITIVE_RULE}`
 }
 

@@ -1334,7 +1334,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const stable = blanketMemory
           ? buildStableSegment(blanketMemory.record.pack)
           : teacher
-            ? buildTeacherSystemPrompt(useStandards.getState().cache?.files ?? null)
+            ? buildTeacherSystemPrompt(
+                useStandards.getState().cache?.files ?? null,
+                prepared.question.content
+              )
             : buildNormalSystemPrompt()
         // 续接历史（v1.0.2 层二）：seed 占用"历史位置"，随真实对话单调退场，到 0 就完全消失。
         const realRounds = getContextRounds(prepared.history)

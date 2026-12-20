@@ -40,6 +40,31 @@ describe('提示词分流', () => {
     expect(prompt).not.toContain(STANDARDS_WRAPPER)
   })
 
+  it('按本轮问题只带命中的项目名片，判断标准和现状固定带', () => {
+    const withProjects: StandardFile[] = [
+      ...files,
+      { name: '项目-渲染线.md', text: '> 关键词：渲染、视频\n渲染线正文' },
+      { name: '项目-柔光.md', text: '> 关键词：QQ、机器人\n柔光正文' },
+    ]
+    const prompt = buildTeacherSystemPrompt(withProjects, '这个视频剪辑插件值不值得用')
+    expect(prompt).toContain('【判断标准.md】')
+    expect(prompt).toContain('【我的现状.md】')
+    expect(prompt).toContain('【项目-渲染线.md】')
+    expect(prompt).toContain('渲染线正文')
+    expect(prompt).not.toContain('【项目-柔光.md】')
+    expect(prompt).not.toContain('柔光正文')
+  })
+
+  it('不传问题时保持旧行为：全部文件都带', () => {
+    const withProjects: StandardFile[] = [
+      ...files,
+      { name: '项目-渲染线.md', text: '> 关键词：渲染\n渲染线正文' },
+    ]
+    const prompt = buildTeacherSystemPrompt(withProjects)
+    expect(prompt).toContain('【项目-渲染线.md】')
+    expect(prompt).toContain('渲染线正文')
+  })
+
   it('被子稳定段不掺时效规则和标准（被子角色扮演不受影响）', () => {
     const stable = buildStableSegment(
       normalizePack({
