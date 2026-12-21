@@ -42,6 +42,14 @@ describe('提示词分流', () => {
     expect(prompt).not.toContain('依据（命中哪条标准）')
   })
 
+  it('掌灯人帮羽翼防飘：点明外面查来的、AI 推的，不让他当成自己想出来的', () => {
+    const prompt = buildTeacherSystemPrompt(files)
+    expect(prompt).toContain('防止「飘」')
+    expect(prompt).toContain('外面看来的')
+    expect(prompt).toContain('别让羽翼误当成自己跟 AI 讨论出来的结论')
+    expect(prompt).toContain('不用每条都标出处、列链接')
+  })
+
   it('没连接标准仓库时按基础风格，不编标准', () => {
     const prompt = buildTeacherSystemPrompt(null)
     expect(prompt).toContain('掌灯人')
