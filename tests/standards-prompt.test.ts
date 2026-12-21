@@ -33,6 +33,15 @@ describe('提示词分流', () => {
     expect(prompt).toContain(TIME_SENSITIVE_RULE)
   })
 
+  it('掌灯人像聊天说话，不报命中、不套固定分块、不列来源清单', () => {
+    const prompt = buildTeacherSystemPrompt(files)
+    expect(prompt).toContain('像平时聊天一样说人话')
+    expect(prompt).toContain('不要报出文件名')
+    expect(prompt).toContain('不要套')
+    expect(prompt).toContain('不要单列一份参考来源清单')
+    expect(prompt).not.toContain('依据（命中哪条标准）')
+  })
+
   it('没连接标准仓库时按基础风格，不编标准', () => {
     const prompt = buildTeacherSystemPrompt(null)
     expect(prompt).toContain('掌灯人')
