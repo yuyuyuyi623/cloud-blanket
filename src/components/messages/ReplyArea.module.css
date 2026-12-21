@@ -2,9 +2,9 @@
   margin-bottom: 10px;
 }
 
-.stepsScroll {
-  max-height: 50vh;
-  max-height: 50dvh;
+/* 思考中默认只露约 5 行（行高 24px）+ 上下留白，超出在框内滚 */
+.stepsPreview {
+  max-height: calc(5 * 24px + 12px);
   overflow-y: auto;
   padding-right: 6px;
   scrollbar-color: var(--scroll-color) transparent;

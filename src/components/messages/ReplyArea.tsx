@@ -51,10 +51,8 @@ const useTicker = (active: boolean, interval: number) => {
 /**
  * 思考与工具步骤的时间线：
  * 开启深度思考时带可折叠的标题（正在思考 / 正在搜索 / 正在浏览网页 / 已思考（用时 N 秒））；
- * 展开行为仿官方网页（2026-11-27 12:27 羽翼拍板）：思考中自动展开——流式内容逐行)
- * 蹦出来就是天然的进度条；一开始正式回答就自动收起，之后随时点标题手动展开；
- * 思考中展开区最多占半屏（2026-12-21 羽翼定：参考 DeepSeek，思考链只展示一半、不全屏），
- * 超出部分在框内滚动；用户往上翻就停止跟最新，滑回底部再继续跟；
+ * 形态参考 DeepSeek 官方（2026-12-21 核对）：思考中默认只露约 5 行可滚动预览、跟最新内容，
+ * 点标题才展开完整推理；一开始正式回答就默认收起，中途展开过的保持展开；
  * 未开启思考时只有工具步骤（如普通搜索的「已阅读 N 个网页」）。
  * showThinking=false（显示思考过程开关关）时思考链完全不渲染，工具行照常显示。
  */
@@ -73,7 +71,7 @@ export const ReplyArea = memo(function ReplyArea({
   showThinking?: boolean
 }) {
   useTranslate()
-  /** 手动开合优先；null = 跟随自动阶段（思考中展开/回答收起），阶段切换时重置 */
+  /** 手动：true = 展开完整推理；null = 跟随阶段（思考中只露预览，开始答正文后收起） */
   const [manual, setManual] = useState<boolean | null>(null)
   const stepsRef = useRef<HTMLDivElement>(null)
   const stepsContentRef = useRef<HTMLDivElement>(null)
@@ -86,24 +84,28 @@ export const ReplyArea = memo(function ReplyArea({
   const thinking = showThinking
     ? (message.thinking ?? steps.some((step) => step.type === 'thinking'))
     : false
-  /** 自动阶段：正在思考（还没开始答正文）→ 展开；一旦开始答或结束 → 收起 */
+  /** 自动阶段：正在思考（还没开始答正文）；思考结束默认收起 */
   const autoPhase = titleActive && thinking
   useEffect(() => {
-    setManual(null)
-  }, [autoPhase])
-  const expanded = manual ?? autoPhase
+    if (titleActive) {
+      setManual(null)
+    }
+  }, [titleActive])
+  const full = manual === true
+  const preview = manual === null && autoPhase
   useLayoutEffect(() => {
     const el = stepsRef.current
-    if (!el || !expanded) {
+    if (!el) {
+      return
+    }
+    if (!preview) {
+      if (full) {
+        el.scrollTop = 0
+      }
       return
     }
     stepsStickyRef.current = true
     stepsTopRef.current = 0
-    el.scrollTop = titleActive ? el.scrollHeight : 0
-    stepsTopRef.current = el.scrollTop
-    if (!titleActive) {
-      return
-    }
     const content = stepsContentRef.current
     if (!content) {
       return
@@ -115,16 +117,18 @@ export const ReplyArea = memo(function ReplyArea({
       el.scrollTop = el.scrollHeight
       stepsTopRef.current = el.scrollTop
     }
+    follow()
     const observer = new ResizeObserver(follow)
     observer.observe(content)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [expanded, titleActive])
+  }, [preview, full])
   if (steps.length === 0 && !(message.thinking && streaming && showThinking)) {
     return null
   }
   const title = thinking ? getAreaTitle(view, streaming, Date.now(), hasResponse) : null
   const stopped = !streaming && !hasResponse
+  const open = full || preview
   const onStepsScroll = () => {
     const el = stepsRef.current
     if (!el) {
@@ -141,18 +145,18 @@ export const ReplyArea = memo(function ReplyArea({
   return (
     <div className={styles.area}>
       {title ? (
-        <div className={styles.title} onClick={() => setManual(!expanded)}>
+        <div className={styles.title} onClick={() => setManual(manual === true ? null : true)}>
           <span className={clsx(styles.titleIcon, stopped && styles.stoppedIcon)}>
             <IconThinkOutline16 />
           </span>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
-          {expanded ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
+          {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
         </div>
       ) : null}
-      {expanded || !title ? (
+      {open || !title ? (
         <div
           ref={stepsRef}
-          className={clsx(styles.steps, title && styles.stepsScroll)}
+          className={clsx(styles.steps, preview && styles.stepsPreview)}
           onScroll={onStepsScroll}
         >
           <div ref={stepsContentRef}>
