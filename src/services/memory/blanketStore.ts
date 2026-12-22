@@ -9,7 +9,7 @@ import { create } from 'zustand'
 import { deleteBlanket, loadBlankets, saveBlanket } from '../chat/db.js'
 import type { BlanketRecord } from './blanket.js'
 import { invalidateBlanket } from './load.js'
-import type { BlanketGear } from '../settings.js'
+import { blanketChatPrefs, type BlanketChatPrefs } from '../settings.js'
 import type { MemoryPack } from '../../../engine/pack.js'
 
 /** 回收站保留天数：到期自动彻底删除 */
@@ -124,9 +124,20 @@ export const updateBlanket = async (
   await refreshBlankets()
 }
 
-/** 改被子档位（档位重做方案 2026-11-27 §四）：改完下一句话就按新档位发请求 */
-export const setBlanketGear = (id: string, chatGear: BlanketGear): Promise<void> =>
-  updateBlanket(id, (record) => ({ ...record, chatGear }))
+/**
+ * 改被子聊天设置：先按当前生效值补齐两轴再落库，旧 chatGear 被子一改就被新字段接管。
+ * 只改一轴时另一轴保持旧档位解析出来的值（例如旧角色扮演改思考后，联网仍是关）。
+ */
+export const setBlanketChatPrefs = (
+  id: string,
+  patch: Partial<BlanketChatPrefs>
+): Promise<void> =>
+  updateBlanket(id, (record) => {
+    const prefs = { ...blanketChatPrefs(record), ...patch }
+    const updated = { ...record, chatThinking: prefs.thinking, chatSearch: prefs.search }
+    delete updated.chatGear
+    return updated
+  })
 
 /** 这个会话是不是被子模式（绑在某床**在用**的被子上）；回收站里的被子对话退回普通模式 */
 export const blanketOfSession = (sessionId: string): BlanketRecord | undefined =>

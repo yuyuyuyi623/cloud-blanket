@@ -14,7 +14,13 @@ import {
   uploadAttachment,
   useUploads,
 } from '../attachments.js'
-import { useSettings, gearReplyParams, normalReplyParams, type ReplyParams } from '../settings.js'
+import {
+  useSettings,
+  blanketReplyParams,
+  gearReplyParams,
+  normalReplyParams,
+  type ReplyParams,
+} from '../settings.js'
 import { maybeAutoConsolidate } from '../memory/consolidationRunner.js'
 import { recordMessageUsage } from '../usage/ledger.js'
 import { buildStableSegment, pickSeedTurns, seedInjectionCount } from '../../../engine/context.js'
@@ -1295,7 +1301,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   const params =
     request.params ??
     (blanket
-      ? gearReplyParams(blanket.chatGear ?? 'roleplay')
+      ? blanketReplyParams(blanket)
       : normalReplyParams(useSettings.getState().thinkingEffort))
   let reply: AssistantMessage = {
     ...initial,

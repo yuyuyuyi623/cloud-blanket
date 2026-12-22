@@ -21,6 +21,9 @@ import {
 import {
   useSettings,
   MONTHLY_REMINDER_LINE_DEFAULT,
+  DEFAULT_BLANKET_CHAT_PREFS,
+  blanketChatPrefs,
+  blanketReplyParams,
   setThinkingEffort,
   setShowThinkingNormal,
   setShowThinkingBlanket,
@@ -216,6 +219,30 @@ describe('思考强度档位（档位重做方案 2026-11-27）', () => {
     expect(gearReplyParams('deep')).toEqual({ thinking: true, effort: 'high', search: false });
     expect(gearReplyParams('eco')).toEqual({ thinking: false, search: true });
     expect(gearReplyParams('expert')).toEqual({ thinking: true, effort: 'max', search: true });
+  });
+
+  it('新被子默认：深思（high）+ 允许联网', () => {
+    expect(DEFAULT_BLANKET_CHAT_PREFS).toEqual({ thinking: 'high', search: true });
+  });
+
+  it('旧被子四档迁移：不思考升到最低思考 low，旧联网选择保持', () => {
+    expect(blanketChatPrefs({ chatGear: 'roleplay' })).toEqual({ thinking: 'low', search: false });
+    expect(blanketChatPrefs({ chatGear: 'deep' })).toEqual({ thinking: 'high', search: false });
+    expect(blanketChatPrefs({ chatGear: 'eco' })).toEqual({ thinking: 'low', search: true });
+    expect(blanketChatPrefs({ chatGear: 'expert' })).toEqual({ thinking: 'max', search: true });
+    // 连旧档位都没有的更老记录 = 旧默认角色扮演
+    expect(blanketChatPrefs({})).toEqual({ thinking: 'low', search: false });
+  });
+
+  it('新字段优先于旧 chatGear；被子请求思考恒开、强度按当前值', () => {
+    expect(
+      blanketChatPrefs({ chatGear: 'roleplay', chatThinking: 'high', chatSearch: true })
+    ).toEqual({ thinking: 'high', search: true });
+    expect(blanketReplyParams({ chatThinking: 'max', chatSearch: false })).toEqual({
+      thinking: true,
+      effort: 'max',
+      search: false,
+    });
   });
 });
 

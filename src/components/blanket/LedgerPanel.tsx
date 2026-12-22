@@ -3,9 +3,9 @@
  *
  * 收起态只有两样：本月百分比进度条 + 「当前为经济模式」一行——钱藏一层；
  * 点进度条展开具体花费（本月/今天/日均/余额/归因/明细，v2 经济方案 §3.2/§3.4 代码搬家）；
- * ⚙ 点开档位选择器：普通会话三档（普通/经济/专家，带预估 + 场景百分比，联网恒开模型判断），
- *   被子会话四档（角色扮演/深思/经济/专家，带解释不带预估——人设对话不看价签）；
- *   下方各带一个「显示思考过程」开关（纯 UI 零成本，普通默认开、被子默认关）。
+ * ⚙ 点开档位选择器：普通会话三档（普通/经济/专家，带预估 + 场景百分比，联网恒开模型判断）；
+ *   被子会话用「思考强度滑轨 + 允许联网」两轴（2026-12-22 起，不思考档退役）。
+ *   两边的「显示思考过程」开关都是纯 UI：普通默认开、被子默认关。
  *
  * 判据沿用 v2 §3.2 拍板：「这个数字能不能一步换算回人民币？」——百分比是钱的音量调小，
  * 明细永远两步可达，绝不上锁；不自造货币，不把价签贴到回答下面。
@@ -15,20 +15,20 @@ import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
 import {
+  blanketChatPrefs,
   setMonthlyReminderLine,
-  setShowThinkingBlanket,
   setShowThinkingNormal,
   setThinkingEffort,
   useSettings,
-  type BlanketGear,
   type ThinkingEffort,
 } from '../../services/settings.js'
 import { useChatStore } from '../../services/chat/store.js'
-import { useBlankets, setBlanketGear } from '../../services/memory/blanketStore.js'
+import { useBlankets } from '../../services/memory/blanketStore.js'
 import { fetchBalance, getUsagePage, daysLeft, monthProgress } from '../../services/usage/ledger.js'
 import type { DayStats } from '../../services/usage/ledger.js'
 import { showToast } from '../base/toastState.js'
 import type { UsageLogEntry } from '../../services/chat/db.js'
+import { BlanketChatSettings } from './BlanketChatSettings.js'
 import styles from './BlanketSidePanel.module.css'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -76,15 +76,14 @@ export const LedgerPanel = () => {
   const apiKey = useSettings((state) => state.apiKey)
   const thinkingEffort = useSettings((state) => state.thinkingEffort)
   const showThinkingNormal = useSettings((state) => state.showThinkingNormal)
-  const showThinkingBlanket = useSettings((state) => state.showThinkingBlanket)
   const reminderLine = useSettings((state) => state.monthlyReminderLine)
   const activeId = useChatStore((state) => state.activeId)
   const blanketList = useBlankets((state) => state.list)
-  /** 当前会话是不是被子模式：是 → 显示被子档位（四档，不带预估），否 → 全局三档 */
+  /** 当前会话是不是被子模式：是 → 新两轴设置，否 → 全局三档 */
   const blanket = blanketList.find(
     (item) => item.chatSessionId === activeId && item.deletedAt === undefined
   )
-  const blanketGear = blanket ? (blanket.chatGear ?? 'roleplay') : null
+  const blanketPrefs = blanket ? blanketChatPrefs(blanket) : null
 
   const [expanded, setExpanded] = useState(false)
   const [gearOpen, setGearOpen] = useState(false)
@@ -202,17 +201,20 @@ export const LedgerPanel = () => {
             : 'ledgerModeConsolidate'
     )
 
-  /** 当前生效档位的名字（当前模式行） */
-  const currentGearLabel = blanketGear
+  /** 当前生效档位的名字（当前模式行）：被子显示「思考强度 · 联网」，普通显示三档 */
+  const blanketThinkingLabel = blanketPrefs
     ? t(
-        blanketGear === 'roleplay'
-          ? 'blanketGearRoleplay'
-          : blanketGear === 'deep'
-            ? 'blanketGearDeep'
-            : blanketGear === 'eco'
-              ? 'blanketGearEco'
-              : 'blanketGearExpert'
+        blanketPrefs.thinking === 'low'
+          ? 'blanketThinkingEco'
+          : blanketPrefs.thinking === 'high'
+            ? 'blanketThinkingDeep'
+            : 'blanketThinkingExpert'
       )
+    : ''
+  const currentGearLabel = blanketPrefs
+    ? `${blanketThinkingLabel} · ${t(
+        blanketPrefs.search ? 'blanketSearchOnShort' : 'blanketSearchOffShort'
+      )}`
     : t(
         thinkingEffort === 'off'
           ? 'gearNormalLabel'
@@ -221,72 +223,49 @@ export const LedgerPanel = () => {
             : 'gearExpertLabel'
       )
 
-  /** 档位选项与解释文案：普通三档带预估+场景百分比；被子四档只带解释（人设对话不看价签） */
+  /** 普通模式三档选项与解释文案（带预估 + 场景百分比）；被子改成共享的两轴组件 */
   type GearOption = {
-    value: ThinkingEffort | BlanketGear
-    labelKey:
-      | 'gearNormalLabel'
-      | 'gearEcoLabel'
-      | 'gearExpertLabel'
-      | 'blanketGearRoleplay'
-      | 'blanketGearDeep'
-      | 'blanketGearEco'
-      | 'blanketGearExpert'
-    hintKey:
-      | 'gearNormalHint'
-      | 'gearEcoHint'
-      | 'gearExpertHint'
-      | 'blanketGearRoleplayHint'
-      | 'blanketGearDeepHint'
-      | 'blanketGearEcoHint'
-      | 'blanketGearExpertHint'
+    value: ThinkingEffort
+    labelKey: 'gearNormalLabel' | 'gearEcoLabel' | 'gearExpertLabel'
+    hintKey: 'gearNormalHint' | 'gearEcoHint' | 'gearExpertHint'
     scenario?: {
       key: 'gearNormalScenario' | 'gearEcoScenario' | 'gearExpertScenario'
       values: Record<string, string | number>
     }
   }
-  const gearOptions: GearOption[] = blanketGear
-    ? [
-        { value: 'roleplay', labelKey: 'blanketGearRoleplay', hintKey: 'blanketGearRoleplayHint' },
-        { value: 'deep', labelKey: 'blanketGearDeep', hintKey: 'blanketGearDeepHint' },
-        { value: 'eco', labelKey: 'blanketGearEco', hintKey: 'blanketGearEcoHint' },
-        { value: 'expert', labelKey: 'blanketGearExpert', hintKey: 'blanketGearExpertHint' },
-      ]
-    : [
-        {
-          value: 'off',
-          labelKey: 'gearNormalLabel',
-          hintKey: 'gearNormalHint',
-          scenario: {
-            key: 'gearNormalScenario',
-            values: { percent: scenarioPercent(SCENARIO_COSTS.normalChatDay, reminderLine) },
-          },
+  const gearOptions: GearOption[] = [
+    {
+      value: 'off',
+      labelKey: 'gearNormalLabel',
+      hintKey: 'gearNormalHint',
+      scenario: {
+        key: 'gearNormalScenario',
+        values: { percent: scenarioPercent(SCENARIO_COSTS.normalChatDay, reminderLine) },
+      },
+    },
+    {
+      value: 'low',
+      labelKey: 'gearEcoLabel',
+      hintKey: 'gearEcoHint',
+      scenario: {
+        key: 'gearEcoScenario',
+        values: {
+          percent: scenarioPercent(SCENARIO_COSTS.ecoChatDay, reminderLine),
+          percent2: scenarioPercent(SCENARIO_COSTS.ecoResearchDay, reminderLine),
         },
-        {
-          value: 'low',
-          labelKey: 'gearEcoLabel',
-          hintKey: 'gearEcoHint',
-          scenario: {
-            key: 'gearEcoScenario',
-            values: {
-              percent: scenarioPercent(SCENARIO_COSTS.ecoChatDay, reminderLine),
-              percent2: scenarioPercent(SCENARIO_COSTS.ecoResearchDay, reminderLine),
-            },
-          },
-        },
-        {
-          value: 'max',
-          labelKey: 'gearExpertLabel',
-          hintKey: 'gearExpertHint',
-          scenario: {
-            key: 'gearExpertScenario',
-            values: { percent: scenarioPercent(SCENARIO_COSTS.expertResearchDay, reminderLine) },
-          },
-        },
-      ]
-  const currentGear: ThinkingEffort | BlanketGear = blanketGear ?? thinkingEffort
-  const showThinking = blanket ? showThinkingBlanket : showThinkingNormal
-  const setShowThinking = blanket ? setShowThinkingBlanket : setShowThinkingNormal
+      },
+    },
+    {
+      value: 'max',
+      labelKey: 'gearExpertLabel',
+      hintKey: 'gearExpertHint',
+      scenario: {
+        key: 'gearExpertScenario',
+        values: { percent: scenarioPercent(SCENARIO_COSTS.expertResearchDay, reminderLine) },
+      },
+    },
+  ]
+  const currentGear: ThinkingEffort = thinkingEffort
 
   return (
     <div className={styles.ledgerBlock}>
@@ -454,67 +433,72 @@ export const LedgerPanel = () => {
 
       {/* 档位选择器：普通三档带预估+场景百分比；被子四档只带解释（§二/§四） */}
       {gearOpen ? (
-        <>
-          <div role="radiogroup" aria-label={t('usageGearSettings')} className={styles.styleSwitch}>
-            {gearOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={currentGear === option.value}
-                className={
-                  currentGear === option.value ? styles.styleOptionActive : styles.styleOption
-                }
-                onClick={() => {
-                  if (blanket && blanketGear) {
-                    void setBlanketGear(blanket.id, option.value as BlanketGear)
-                  } else {
-                    setThinkingEffort(option.value as ThinkingEffort)
+        blanket ? (
+          <>
+            <BlanketChatSettings blanket={blanket} />
+            <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
+          </>
+        ) : (
+          <>
+            <div role="radiogroup" aria-label={t('usageGearSettings')} className={styles.styleSwitch}>
+              {gearOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={currentGear === option.value}
+                  className={
+                    currentGear === option.value ? styles.styleOptionActive : styles.styleOption
                   }
-                }}
-              >
-                {t(option.labelKey)}
-              </button>
-            ))}
-          </div>
-          {gearOptions.map((option) =>
-            currentGear === option.value ? (
-              <div key={option.value}>
-                <p className={styles.ledgerNote}>{t(option.hintKey)}</p>
-                {option.scenario ? (
-                  <p className={styles.ledgerMoneySmall}>
-                    {t(option.scenario.key, option.scenario.values)}
-                  </p>
-                ) : null}
-              </div>
-            ) : null
-          )}
-          <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
-
-          {/* 显示思考过程开关：纯 UI 零成本；普通默认开、被子默认关（保护人设） */}
-          <div className={styles.ledgerModeRow}>
-            <span className={styles.ledgerModeLabel}>{t('showThinkingLabel')}</span>
-            <div className={styles.styleSwitch}>
-              <button
-                type="button"
-                aria-pressed={showThinking}
-                className={showThinking ? styles.styleOptionActive : styles.styleOption}
-                onClick={() => setShowThinking(true)}
-              >
-                {t('showThinkingOn')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={!showThinking}
-                className={!showThinking ? styles.styleOptionActive : styles.styleOption}
-                onClick={() => setShowThinking(false)}
-              >
-                {t('showThinkingOff')}
-              </button>
+                  onClick={() => setThinkingEffort(option.value)}
+                >
+                  {t(option.labelKey)}
+                </button>
+              ))}
             </div>
-          </div>
-          <p className={styles.ledgerNote}>{t('showThinkingNote')}</p>
-        </>
+            {gearOptions.map((option) =>
+              currentGear === option.value ? (
+                <div key={option.value}>
+                  <p className={styles.ledgerNote}>{t(option.hintKey)}</p>
+                  {option.scenario ? (
+                    <p className={styles.ledgerMoneySmall}>
+                      {t(option.scenario.key, option.scenario.values)}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null
+            )}
+            <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
+
+            {/* 显示思考过程开关：纯 UI 零成本；普通默认开 */}
+            <div className={styles.ledgerModeRow}>
+              <span className={styles.ledgerModeLabel}>{t('showThinkingLabel')}</span>
+              <div className={styles.styleSwitch}>
+                <button
+                  type="button"
+                  aria-pressed={showThinkingNormal}
+                  className={
+                    showThinkingNormal ? styles.styleOptionActive : styles.styleOption
+                  }
+                  onClick={() => setShowThinkingNormal(true)}
+                >
+                  {t('showThinkingOn')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!showThinkingNormal}
+                  className={
+                    !showThinkingNormal ? styles.styleOptionActive : styles.styleOption
+                  }
+                  onClick={() => setShowThinkingNormal(false)}
+                >
+                  {t('showThinkingOff')}
+                </button>
+              </div>
+            </div>
+            <p className={styles.ledgerNote}>{t('showThinkingNote')}</p>
+          </>
+        )
       ) : null}
     </div>
   )

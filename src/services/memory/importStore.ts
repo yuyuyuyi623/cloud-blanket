@@ -6,6 +6,7 @@
  */
 
 import { clearBlanketSessions, loadBlankets, saveBlanket, saveBlanketSessions } from '../chat/db.js'
+import { DEFAULT_BLANKET_CHAT_PREFS } from '../settings.js'
 import { dedupeBlanketName, type BlanketRecord } from './blanket.js'
 import { invalidateBlanket } from './load.js'
 import {
@@ -60,6 +61,9 @@ export const createBlanket = async (options: CreateBlanketOptions): Promise<Crea
     name: dedupeBlanketName(base, existing),
     sessionIds: sessions.map((session) => session.id),
     pack: result.pack,
+    // 新被子默认与网页版对齐：深思 + 允许联网（搜不搜由模型判断）
+    chatThinking: DEFAULT_BLANKET_CHAT_PREFS.thinking,
+    chatSearch: DEFAULT_BLANKET_CHAT_PREFS.search,
     createdAt: now,
     updatedAt: now,
   }

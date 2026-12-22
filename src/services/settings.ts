@@ -15,7 +15,10 @@ export type ThinkingEffort = 'off' | 'low' | 'max'
 /** 请求用的思考力度；被子深思档用 high（不在普通档位里出现） */
 export type EffortLevel = 'low' | 'high' | 'max'
 
-/** 被子档位（每床被子单独存，缺省 roleplay；档位重做方案 §四） */
+/**
+ * 旧被子四档预设（2026-11-27）。新被子改成「思考强度 + 允许联网」两轴后，
+ * 这个类型只用于旧数据迁移和普通模式的深挖（固定用 expert）；新代码不要再用它存设置。
+ */
 export type BlanketGear = 'roleplay' | 'deep' | 'eco' | 'expert'
 
 /**
@@ -32,7 +35,7 @@ export const normalReplyParams = (effort: ThinkingEffort): ReplyParams => ({
   search: true,
 })
 
-/** 被子档位 → 请求参数：全矩阵穷尽（角色扮演 off/off、深思 high/关、经济 off/开、专家 max/开） */
+/** 旧四档 → 请求参数：全矩阵穷尽；只在旧数据/普通模式深挖(固定专家)沿用，新被子的设置走 blanketReplyParams */
 export const gearReplyParams = (gear: BlanketGear): ReplyParams => {
   switch (gear) {
     case 'deep':
@@ -44,6 +47,46 @@ export const gearReplyParams = (gear: BlanketGear): ReplyParams => {
     default:
       return { thinking: false, search: false }
   }
+}
+
+/** 新被子设置：思考强度（不再有 off）+ 是否允许联网（搜不搜仍由模型判断） */
+export type BlanketChatPrefs = { thinking: EffortLevel; search: boolean }
+
+/** 新被子默认：深思（high）+ 允许联网（2026-12-22 拍板；和网页版的深度思考习惯对齐） */
+export const DEFAULT_BLANKET_CHAT_PREFS: BlanketChatPrefs = { thinking: 'high', search: true }
+
+/** 旧四档 → 新两轴：不思考的旧档升到最低思考 low；旧联网选择保持原样 */
+const LEGACY_BLANKET_GEAR_PREFS: Record<BlanketGear, BlanketChatPrefs> = {
+  roleplay: { thinking: 'low', search: false },
+  deep: { thinking: 'high', search: false },
+  eco: { thinking: 'low', search: true },
+  expert: { thinking: 'max', search: true },
+}
+
+/**
+ * 一床被子当前生效的思考设置。
+ * 新字段优先；没有新字段的旧被子按旧四档迁移（连 chatGear 都没有的旧默认 = roleplay）。
+ * 新被子在创建时显式写 chatThinking/chatSearch，所以不会掉进这个旧默认。
+ */
+export const blanketChatPrefs = (record: {
+  chatThinking?: EffortLevel
+  chatSearch?: boolean
+  chatGear?: BlanketGear
+}): BlanketChatPrefs => {
+  if (record.chatThinking) {
+    return { thinking: record.chatThinking, search: record.chatSearch ?? true }
+  }
+  return LEGACY_BLANKET_GEAR_PREFS[record.chatGear ?? 'roleplay']
+}
+
+/** 被子会话的请求参数：思考恒开，强度按新设置；联网按开关（只是允许） */
+export const blanketReplyParams = (record: {
+  chatThinking?: EffortLevel
+  chatSearch?: boolean
+  chatGear?: BlanketGear
+}): ReplyParams => {
+  const prefs = blanketChatPrefs(record)
+  return { thinking: true, effort: prefs.thinking, search: prefs.search }
 }
 
 /** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、思考强度档位与思考链显示开关、侧边栏收起状态 */
@@ -252,4 +295,5 @@ export const setMonthlyReminderLine = (line: number) => {
 // thinkingEffort 是普通模式唯一的思考旋钮：off=普通（秒出）/ low=经济（默认）/
 // max=专家。联网不再单独开关——普通模式恒声明搜索工具，搜不搜模型自己判断
 //（官方机制：关思考时同样由模型判断，闲聊自然不搜）。
-// 被子模式不用这个字段：每床被子存自己的 chatGear（blanket.ts），覆盖全局。
+// 被子模式不用这个字段：每床被子存自己的 chatThinking/chatSearch（blanket.ts），覆盖全局；
+// 旧 chatGear 四档只在读取旧数据时映射，见 blanketChatPrefs。

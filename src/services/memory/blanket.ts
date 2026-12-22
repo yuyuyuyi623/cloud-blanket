@@ -10,7 +10,7 @@
  */
 
 import type { Message, Session } from '../chat/types.js'
-import type { BlanketGear } from '../settings.js'
+import type { BlanketGear, EffortLevel } from '../settings.js'
 import { buildDynamicSegment } from '../../../engine/context.js'
 import {
   InvertedIndex,
@@ -45,9 +45,14 @@ export interface BlanketRecord {
   /** 整体印象自动更新；缺省 = 开。用户手改 impression 即接管为 false（2026-11-24 追加拍板） */
   impressionAuto?: boolean
   /**
-   * 被子档位（档位重做方案 2026-11-27 §四）：roleplay=角色扮演（默认）/ deep=深思 /
-   * eco=经济 / expert=专家。覆盖全局设置，普通模式读全局；旧被子缺省 = roleplay，
-   * 不迁移。备份随被子记录整体走，无需单独处理。
+   * 被子聊天设置（2026-12-22 起）：思考强度 + 是否允许联网，覆盖全局设置。
+   * 旧被子没有这两个字段时，由 blanketChatPrefs 按旧 chatGear 四档迁移。
+   */
+  chatThinking?: EffortLevel
+  chatSearch?: boolean
+  /**
+   * 旧四档（2026-11-27）：roleplay / deep / eco / expert。
+   * 新代码不写；仅用于旧被子迁移，读完即由 chatThinking/chatSearch 接管。
    */
   chatGear?: BlanketGear
   pack: MemoryPack

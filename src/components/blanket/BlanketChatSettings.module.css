@@ -1,0 +1,57 @@
+.sliderBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subTitle {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.slider {
+  width: 100%;
+  margin: 2px 0 0;
+  accent-color: var(--dsw-alias-brand-primary);
+  cursor: pointer;
+}
+
+.labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
+.labelActive {
+  color: var(--dsw-alias-label-primary);
+}
+
+.labelName {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.labelActive .labelName {
+  font-weight: 600;
+}
+
+.labelTask {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-tertiary);
+}
