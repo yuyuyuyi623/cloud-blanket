@@ -166,6 +166,16 @@ describe('pickSeedTurns（跨会话按消息自己的时间合并，A6）', () =
     expect(out.map((t) => t.text)).toEqual(['A-0', 'B-0', 'A-1', 'B-1'])
   })
 
+  it('同一会话里 assistant 时间戳比 user 早几毫秒时，仍保持 user→assistant 的主线顺序', () => {
+    const s = session('D', [
+      '2026-11-04T15:52:37.456Z',
+      '2026-11-04T15:52:37.452Z',
+    ])
+    const out = pickSeedTurns([s])
+    expect(out.map((t) => t.role)).toEqual(['user', 'assistant'])
+    expect(out.map((t) => t.text)).toEqual(['D-0', 'D-1'])
+  })
+
   it('只取末尾 24 条（12 轮）', () => {
     const many = session(
       'C',

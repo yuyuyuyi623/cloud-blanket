@@ -196,17 +196,50 @@ export const parsedToSession = (parsed: ParsedSession): Session => {
  * 切不出干净的消息边界（对齐文档冲突 2）。
  *
  * 三条纪律：
- *   - 多会话**跨会话按时间合并**，排序用每条消息自己的 `at`（不是会话级 updatedAt——
+ *   - 多会话**跨会话按时间合并**，用每条消息自己的 `at`（不是会话级 updatedAt——
  *     同一天几个会话交错时，会话级时间戳只能说明"最近一条在哪"，排不出正确顺序）；
+ *     **同一会话内部永远保持主线顺序**——导出里 assistant 时间戳会比 user 早几毫秒，
+ *     按时间重排会把问答对翻过来（2026-12-22 实测，seed 末尾误成未回答的 user 请求）；
  *   - 取末尾 SEED_TURNS_ROUNDS 轮的原封文本，不改写、不摘要；
  *   - 一律过脱敏（在 normalizeSeedTurns 里做，幂等）。
  */
 export const pickSeedTurns = (sessions: ParsedSession[]): SeedTurn[] => {
-  const all: SeedTurn[] = sessions.flatMap((session) =>
+  // ⚠️ 导出里 assistant 的 inserted_at 常比它回复的 user 早几毫秒（2026-12-22 实测）：
+  // 不能把同一会话的所有消息摊平后按时间重排，否则每一对问答都会翻成 assistant→user，
+  // seed 末尾会停在一句“还没被回答的 user 请求”上，模型会以为旧任务还没做完（例：反复写交接文档）。
+  // 正确做法：同一会话内永远保持主线顺序；跨会话只在会话之间按队头时间做归并。
+  const queues = sessions.map((session) =>
     session.messages.map((m) => ({ role: m.role, text: m.text, at: m.at }))
   )
-  // 稳定排序：时间相同的保持原顺序（sort 在 V8 上已稳定，这里仍显式比较避免解析失败乱序）
-  all.sort((a, b) => (Date.parse(a.at ?? '') || 0) - (Date.parse(b.at ?? '') || 0))
+  const next = new Array<number>(queues.length).fill(0)
+  const all: SeedTurn[] = []
+  for (;;) {
+    let pick = -1
+    let pickAt = Number.POSITIVE_INFINITY
+    let pickItem: SeedTurn | undefined
+    for (let i = 0; i < queues.length; i++) {
+      const queue = queues[i]
+      const index = next[i]
+      if (!queue || index === undefined) {
+        continue
+      }
+      const item = queue[index]
+      if (!item) {
+        continue
+      }
+      const at = Date.parse(item.at ?? '') || 0
+      if (pick === -1 || at < pickAt) {
+        pick = i
+        pickAt = at
+        pickItem = item
+      }
+    }
+    if (pick === -1 || !pickItem) {
+      break
+    }
+    all.push(pickItem)
+    next[pick] = (next[pick] ?? 0) + 1
+  }
   return normalizeSeedTurns(all.slice(-SEED_TURNS_ROUNDS * 2))
 }
 
