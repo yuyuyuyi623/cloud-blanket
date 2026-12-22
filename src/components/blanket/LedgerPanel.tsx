@@ -3,8 +3,8 @@
  *
  * 收起态只有两样：本月百分比进度条 + 「当前为经济模式」一行——钱藏一层；
  * 点进度条展开具体花费（本月/今天/日均/余额/归因/明细，v2 经济方案 §3.2/§3.4 代码搬家）；
- * ⚙ 点开档位选择器：普通/掌灯人各自三档（普通/经济/专家，带预估 + 场景百分比，联网恒开模型判断）；
- *   被子会话的「思考强度四档滑轨 + 允许联网二挡滑轨」常驻在账本下面，不做折叠、每床被子一份。
+ * ⚙ 点开档位选择器：普通/掌灯人各自四档（不思考/low/high/max，带预估 + 场景百分比，联网恒开模型判断）；
+ *   被子会话的「思考强度四档按钮 + 允许联网关/开」常驻在账本下面，不做折叠、每床被子一份。
  *   两边的「显示思考过程」开关都是纯 UI：普通默认开、被子默认关。
  *
  * 判据沿用 v2 §3.2 拍板：「这个数字能不能一步换算回人民币？」——百分比是钱的音量调小，
@@ -89,7 +89,7 @@ export const LedgerPanel = () => {
     return summary?.mode === 'teacher' || state.sessionCache[id]?.mode === 'teacher'
   })
   const blanketList = useBlankets((state) => state.list)
-  /** 当前会话是不是被子模式：是 → 新两轴设置，否 → 全局三档 */
+  /** 当前会话是不是被子模式：是 → 新两轴设置，否 → 普通/掌灯人四档 */
   const blanket = blanketList.find(
     (item) => item.chatSessionId === activeId && item.deletedAt === undefined
   )
@@ -211,7 +211,7 @@ export const LedgerPanel = () => {
             : 'ledgerModeConsolidate'
     )
 
-  /** 当前生效档位的名字（当前模式行）：被子显示「思考强度 · 联网」，普通/掌灯人显示三档 */
+  /** 当前生效档位的名字（当前模式行）：被子显示「思考强度 · 联网」，普通/掌灯人显示四档 */
   const blanketThinkingLabel = blanketPrefs
     ? t(
         blanketPrefs.thinking === 'off'
@@ -233,14 +233,16 @@ export const LedgerPanel = () => {
           ? 'gearNormalLabel'
           : activeNormalEffort === 'low'
             ? 'gearEcoLabel'
-            : 'gearExpertLabel'
+            : activeNormalEffort === 'high'
+              ? 'gearHighLabel'
+              : 'gearExpertLabel'
       )
 
-  /** 普通模式三档选项与解释文案（带预估 + 场景百分比）；被子改成共享的两轴组件 */
+  /** 普通/掌灯人四档选项与解释文案（带预估 + 场景百分比）；被子改用共享的两轴组件 */
   type GearOption = {
     value: ThinkingEffort
-    labelKey: 'gearNormalLabel' | 'gearEcoLabel' | 'gearExpertLabel'
-    hintKey: 'gearNormalHint' | 'gearEcoHint' | 'gearExpertHint'
+    labelKey: 'gearNormalLabel' | 'gearEcoLabel' | 'gearHighLabel' | 'gearExpertLabel'
+    hintKey: 'gearNormalHint' | 'gearEcoHint' | 'gearHighHint' | 'gearExpertHint'
     scenario?: {
       key: 'gearNormalScenario' | 'gearEcoScenario' | 'gearExpertScenario'
       values: Record<string, string | number>
@@ -267,6 +269,11 @@ export const LedgerPanel = () => {
           percent2: scenarioPercent(SCENARIO_COSTS.ecoResearchDay, reminderLine),
         },
       },
+    },
+    {
+      value: 'high',
+      labelKey: 'gearHighLabel',
+      hintKey: 'gearHighHint',
     },
     {
       value: 'max',
@@ -489,6 +496,7 @@ export const LedgerPanel = () => {
                 </div>
               ) : null
             )}
+            <p className={styles.ledgerNote}>{t('thinkingLevelFootnote')}</p>
             <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
 
             {/* 显示思考过程开关：纯 UI 零成本；普通默认开 */}

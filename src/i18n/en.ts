@@ -384,47 +384,42 @@ export const en = {
   // ── Usage & billing (economy plan 2026-11-26 §3.2/§3.4) ──
   usageCurrentMode: 'Currently: {mode}',
   usageGearSettings: 'Settings',
-  gearNormalLabel: 'Regular',
-  gearEcoLabel: 'Economy',
-  gearExpertLabel: 'Expert',
+  gearNormalLabel: 'No thinking',
+  gearEcoLabel: 'low',
+  gearHighLabel: 'high',
+  gearExpertLabel: 'max',
   gearNormalHint:
-    'No thinking chain, instant answers. For casual chats and quick simple questions · ~0.003–0.004 ¥/message (off-peak)',
+    'No thinking chain, answers directly. For short translation, fact checks, light rewording. E.g. “Translate this sentence into English”, “Does this sentence read smoothly?” · ~0.003–0.004 ¥/message (off-peak)',
   gearEcoHint:
-    'Thinking chain on — you can watch it think; no dead air, steadier answers. For everyday questions: latest news, new policies, weather, exchange rates · ~0.01 ¥/message (off-peak, pending calibration)',
+    'Light thinking. For everyday Q&A, summaries, explanations, lookups, and short comfort/chat. E.g. “Summarize this in three points”, “What’s the difference between these words?” · ~0.01 ¥/message (off-peak, pending calibration)',
+  gearHighHint:
+    'Think first, then answer. For keeping a character’s voice consistent in writing, long chats that need to carry earlier emotions, everyday coding, and sorting out ideas. E.g. “Keep the character’s voice consistent while writing this scene”, “What does this code do?” · costs more than low, less than max; not separately measured',
   gearExpertHint:
-    'Maximum thinking, searches while reasoning and checks page by page — expert-grade answers. Only for hard questions: major decisions, contract clauses, sources-backed writing. Slowest and priciest, use sparingly · ~0.02 ¥/message and up (off-peak)',
+    'Maximum thinking, slowest and costliest. For hard debugging, research and verification, important decisions, long-form and contract checks. E.g. “How do I debug this intermittent bug?”, “How do I choose among these three options?” · ~0.02 ¥/message and up (off-peak)',
   gearNormalScenario: 'A full day of chatting uses about {percent}% of this month’s estimate',
   gearEcoScenario:
     'A regular day uses about {percent}%, research-heavy days about {percent2}% of this month’s estimate',
   gearExpertScenario: 'A heavy research day uses about {percent}% of this month’s estimate',
-  blanketGearTitle: 'Chat gear',
-  blanketGearRoleplay: 'Roleplay',
-  blanketGearDeep: 'Thoughtful',
-  blanketGearEco: 'Economy',
-  blanketGearExpert: 'Expert',
-  blanketGearRoleplayHint: 'For daughter and persona blankets: no web, no thinking',
-  blanketGearDeepHint:
-    'For writing-style blankets that weigh every word — keeps long storylines consistent and replies more careful, but slower',
-  blanketGearEcoHint: 'For assistant-type blankets: everyday Q&A, the model decides whether to search',
-  blanketGearExpertHint: 'For expert-type blankets doing research and verification; searches while thinking, most expensive',
   blanketChatSettingsTitle: 'Blanket chat settings',
   blanketChatScopeNote: 'Applies to this blanket only.',
   blanketThinkingTitle: 'Thinking effort',
   blanketThinkingOff: 'No thinking',
-  blanketThinkingEco: 'Economy',
-  blanketThinkingDeep: 'Thoughtful',
-  blanketThinkingExpert: 'Expert',
+  blanketThinkingEco: 'low',
+  blanketThinkingDeep: 'high',
+  blanketThinkingExpert: 'max',
   blanketThinkingEcoHint:
-    'E.g. “Summarize this in three points”, “What does this library’s latest version require?”. Everyday Q&A and light judgment.',
+    'Good for: everyday Q&A, summaries, explanations, lookups, and short comfort or casual chat. E.g. “Summarize this in three points”, “What’s the difference between these words?”',
   blanketThinkingOffHint:
-    'E.g. “What does this error mean?”, “Translate this sentence into English”. Simple Q&A, fact checks, short copy and translation; instant and cheapest.',
+    'Good for: short translation, fact checks, light rewording. E.g. “Translate this sentence into English”, “Does this sentence read smoothly?”',
   blanketThinkingDeepHint:
-    'E.g. “Build the cat system or the weather system first?”, “Turn this long chat into a character card”. Thinks before answering, closest to the web version’s DeepThink, and the default; good for company, long conversations, technical discussion, writing and sorting memories.',
+    'Good for: keeping a character’s voice consistent in writing, long chats that need to carry earlier emotions, everyday coding, and sorting out ideas. Default. E.g. “Keep the character’s voice consistent while writing this scene”, “What does this code do?”',
   blanketThinkingExpertHint:
-    'E.g. “How do I debug this intermittent deadlock?”, “Compare three options with evidence and risks”. Maximum thinking, slowest and costliest; good for hard debugging, research and verification, contract checks and important decisions.',
+    'Good for: hard debugging, research and verification, important decisions, long-form and contract checks. E.g. “How do I debug this intermittent bug?”, “How do I choose among these three options?”',
+  thinkingLevelFootnote:
+    'Author’s own test: high feels closest to the web version; this is only a personal sample — try it yourself before choosing.',
   blanketSearchTitle: 'Allow web search',
   blanketSearchHint:
-    'This only permits search; it is not run every turn — the model decides. E.g. “Any known issues in the latest version of this library?”, “What’s the weather today?”. Turn on for news, weather, prices and policies; for persona blankets, keep it off so she doesn’t suddenly drop links.',
+    'This only permits search; it is not run every turn — the model decides. E.g. “What’s the weather today?”, “What are the latest policies?”. Turn on for news, weather, prices and policies; for persona blankets, keep it off so she doesn’t suddenly drop links.',
   blanketSearchOn: 'On',
   blanketSearchOff: 'Off',
   blanketSearchOnShort: 'Web on',

@@ -10,9 +10,9 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 /** 界面风格：云朵暖色（默认，米黄卡片）/ 官方原样（全中性色） */
 export type BlanketStyle = 'warm' | 'plain'
 
-/** 思考强度（普通模式档位）：off=普通（秒出）/ low=经济（默认，短思考链）/ max=专家（档位重做方案 2026-11-27） */
-export type ThinkingEffort = 'off' | 'low' | 'max'
-/** 请求用的思考力度；普通模式不含 high，被子四档滑轨含 high（深思） */
+/** 普通/掌灯人思考强度：off=不思考 / low / high / max（2026-12-22 补 high，与被子同四档） */
+export type ThinkingEffort = 'off' | 'low' | 'high' | 'max'
+/** 请求用的思考力度；普通/掌灯人四档与被子四档共用 low/high/max */
 export type EffortLevel = 'low' | 'high' | 'max'
 /** 被子思考强度：四档含 off（2026-12-22 加回，用户自定义；默认仍 thinking） */
 export type BlanketThinking = 'off' | EffortLevel
@@ -54,7 +54,7 @@ export const gearReplyParams = (gear: BlanketGear): ReplyParams => {
 /** 新被子设置：思考强度（含 off）+ 是否允许联网（搜不搜仍由模型判断） */
 export type BlanketChatPrefs = { thinking: BlanketThinking; search: boolean }
 
-/** 新被子默认：深思（high）+ 允许联网（2026-12-22 拍板；和网页版的深度思考习惯对齐） */
+/** 新被子默认：high + 允许联网（2026-12-22 拍板） */
 export const DEFAULT_BLANKET_CHAT_PREFS: BlanketChatPrefs = { thinking: 'high', search: true }
 
 /**
@@ -218,7 +218,7 @@ const initialMonthlyReminderLine = (): number => {
  */
 const initialThinkingEffort = (): ThinkingEffort => {
   const saved = read(KEYS.thinkingEffort)
-  if (saved === 'off' || saved === 'low' || saved === 'max') {
+  if (saved === 'off' || saved === 'low' || saved === 'high' || saved === 'max') {
     return saved
   }
   return read(LEGACY_THINKING_KEY) === 'true' ? 'max' : 'low'
@@ -230,7 +230,7 @@ const initialThinkingEffort = (): ThinkingEffort => {
  */
 const initialTeacherThinkingEffort = (): ThinkingEffort => {
   const saved = read(KEYS.teacherThinkingEffort)
-  if (saved === 'off' || saved === 'low' || saved === 'max') {
+  if (saved === 'off' || saved === 'low' || saved === 'high' || saved === 'max') {
     return saved
   }
   const inherited = initialThinkingEffort()
@@ -322,8 +322,8 @@ export const setMonthlyReminderLine = (line: number) => {
 }
 
 // ── 思考强度档位（2026-11-27 档位重做方案）────────────────────
-// thinkingEffort 是普通模式唯一的思考旋钮：off=普通（秒出）/ low=经济（默认）/
-// max=专家。联网不再单独开关——普通模式恒声明搜索工具，搜不搜模型自己判断
+// thinkingEffort 是普通模式的思考旋钮：off=不思考 / low（默认）/ high / max。
+// 掌灯人另有 teacherThinkingEffort 一份，互不影响。联网不单独开关——普通/掌灯人恒声明搜索工具，搜不搜模型自己判断
 //（官方机制：关思考时同样由模型判断，闲聊自然不搜）。
 // 被子模式不用这个字段：每床被子存自己的 chatThinking/chatSearch（blanket.ts），覆盖全局；
 // 旧 chatGear 四档只在读取旧数据时映射，见 blanketChatPrefs。

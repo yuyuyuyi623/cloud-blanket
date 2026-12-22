@@ -198,6 +198,8 @@ describe('思考强度档位（档位重做方案 2026-11-27）', () => {
   it('setThinkingEffort 与显示开关写回设置', () => {
     setThinkingEffort('max');
     expect(useSettings.getState().thinkingEffort).toBe('max');
+    setThinkingEffort('high');
+    expect(useSettings.getState().thinkingEffort).toBe('high');
     setThinkingEffort('off');
     expect(useSettings.getState().thinkingEffort).toBe('off');
     setThinkingEffort('low');
@@ -212,6 +214,7 @@ describe('思考强度档位（档位重做方案 2026-11-27）', () => {
   it('普通模式参数：联网恒开，档位只决定思考强度', () => {
     expect(normalReplyParams('off')).toEqual({ thinking: false, search: true });
     expect(normalReplyParams('low')).toEqual({ thinking: true, effort: 'low', search: true });
+    expect(normalReplyParams('high')).toEqual({ thinking: true, effort: 'high', search: true });
     expect(normalReplyParams('max')).toEqual({ thinking: true, effort: 'max', search: true });
   });
 
