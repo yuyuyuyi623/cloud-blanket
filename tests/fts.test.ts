@@ -85,27 +85,28 @@ describe('InvertedIndex（检索行为）', () => {
   });
 });
 
-describe('budgetSearchResults（R2：8 条 / 1200 字）', () => {
+describe('budgetSearchResults（条数 / 字数上限）', () => {
   it('总字数超预算时按相关度截断', () => {
-    const results = Array.from({ length: 20 }, (_, i) => ({
+    const results = Array.from({ length: SEARCH_MAX_RESULTS + 5 }, (_, i) => ({
       sessionId: 's',
       messageIndex: i,
-      text: '字'.repeat(150),
+      text: '字'.repeat(300),
       at: '',
       score: 20 - i,
     }));
     const { used, text } = budgetSearchResults(results);
-    // 每条 150+2 字符，1200 / 152 ≈ 7 条
+    // 每条按 300 字全量计，3200 / 302 ≈ 10 条，小于条数上限 16
     expect(used.length).toBeLessThan(SEARCH_MAX_RESULTS);
     expect(text.length).toBeLessThanOrEqual(SEARCH_MAX_CHARS);
   });
 
-  it('长消息截到 200 字加省略号', () => {
-    const { used } = budgetSearchResults([
+  it('长消息在预算文本里截到 200 字加省略号，used 保留原文', () => {
+    const { used, text } = budgetSearchResults([
       { sessionId: 's', messageIndex: 0, text: '长'.repeat(500), at: '', score: 1 },
     ]);
     expect(used).toHaveLength(1);
     expect(used[0]!.text).toHaveLength(500);
+    expect(text.length).toBeLessThanOrEqual(204);
   });
 
   it('空结果给空文本', () => {

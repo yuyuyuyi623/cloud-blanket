@@ -385,13 +385,13 @@ export const getContextRounds = (history: Message[]): [UserMessage, AssistantMes
 export interface HistoryBudget {
   /** 稳定段 + 动态段已占的 token（调用方拿真实文本估算后传进来） */
   reservedTokens: number
-  /** 整轮请求预算；缺省 = CONTEXT_BUDGET_TOKENS × 安全余量（≈6300） */
+  /** 整轮请求预算；缺省 = CONTEXT_BUDGET_TOKENS × 安全余量（2026-12-22 起 ≈14400） */
   budgetTokens?: number
 }
 
 /**
  * 文本 → 粗估 token。仓库没有 tokenizer，TOKENS_PER_CHAR=0.7 在边界上偏 5~10%，
- * 所以执行时按 6300 装（config 的 CONTEXT_BUDGET_SAFETY_RATIO）。
+ * 所以执行时按 16000×0.9=14400 装（config 的 CONTEXT_BUDGET_SAFETY_RATIO）。
  */
 export const estimateTokens = (text: string): number => Math.ceil(text.length * TOKENS_PER_CHAR)
 

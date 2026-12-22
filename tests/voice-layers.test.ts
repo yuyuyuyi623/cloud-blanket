@@ -11,7 +11,12 @@ import {
   seedInjectionCount,
 } from '../engine/context.js'
 import { normalizePack, normalizeSeedTurns, type MemoryPack } from '../engine/pack.js'
-import { SEED_TURNS_ROUNDS, SEED_TURNS_ROUNDS as ROUNDS } from '../engine/config.js'
+import {
+  CONTEXT_BUDGET_SAFETY_RATIO,
+  CONTEXT_BUDGET_TOKENS,
+  SEED_TURNS_ROUNDS,
+  SEED_TURNS_ROUNDS as ROUNDS,
+} from '../engine/config.js'
 import { toRequestMessages } from '../src/services/chat/reply.js'
 import { pickSeedTurns } from '../src/services/memory/importBlanket.js'
 import type { AssistantMessage, UserMessage } from '../src/services/chat/types.js'
@@ -184,7 +189,14 @@ describe('请求拼装里的 seed（与预算执行器同处）', () => {
   })
 
   it('预算不够时先丢 seed（最老的一段），从最老一条开始丢', () => {
-    const out = toRequestMessages(history, user('现在的问题'), undefined, undefined, { reservedTokens: 7200 }, seed)
+    const out = toRequestMessages(
+      history,
+      user('现在的问题'),
+      undefined,
+      undefined,
+      { reservedTokens: Math.floor(CONTEXT_BUDGET_TOKENS * CONTEXT_BUDGET_SAFETY_RATIO) },
+      seed
+    )
     expect(out.some((m) => m.content === '上次说的那个事')).toBe(false)
     // 真实历史仍留着（预算被稳定段吃满前的剩余够一轮）
     expect(out.some((m) => m.content === '新回答一')).toBe(false)

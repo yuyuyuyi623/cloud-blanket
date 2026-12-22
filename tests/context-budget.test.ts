@@ -89,7 +89,7 @@ function historyMessages(count: number, charsPerMsg = 70) {
   }));
 }
 
-describe('上下文预算（8000）', () => {
+describe(`上下文预算（${CONTEXT_BUDGET_TOKENS}）`, () => {
   const stable = buildStableSegment(fullPack(), MANUAL);
   const stableTokens = tokens(stable);
 
@@ -119,9 +119,9 @@ describe('上下文预算（8000）', () => {
     expect(total).toBeLessThanOrEqual(CONTEXT_BUDGET_TOKENS);
   });
 
-  it('检索 8 条全装会超：SEARCH_MAX_RESULTS 是上限，不是每轮配额', () => {
-    // 这条不是"目标"，是"知识"：稳定段 6537 + 10 轮 993 + 8 条 832 = 8362 > 8000。
-    // 执行器必须按剩余空间决定装几条，别照着 SEARCH_MAX_RESULTS 硬塞。
+  it('稳定段打满 + 10 轮历史 + 检索全装，也装得进 16000 预算', () => {
+    // 2026-12-22 长对话还原 v1：预算 8000→16000、检索 8→16 条 / 1200→3200 字后，
+    // 满容量组合（稳定段 6537 + 最近 10 轮 + 16 条检索）必须仍在上限内。
     const fts = fakeFts(SEARCH_MAX_RESULTS);
     const dyn = tokens(buildDynamicSegment(fts));
     const history = limitConversationHistory(
@@ -129,6 +129,6 @@ describe('上下文预算（8000）', () => {
       MAX_HISTORY_ROUNDS,
     ).slice(1);
     const total = stableTokens + tokens(history.map((m) => m.content).join('\n')) + dyn;
-    expect(total).toBeGreaterThan(CONTEXT_BUDGET_TOKENS);
+    expect(total).toBeLessThanOrEqual(CONTEXT_BUDGET_TOKENS);
   });
 });

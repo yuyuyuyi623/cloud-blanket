@@ -13,7 +13,11 @@ import {
   toRequestMessages,
   type HistoryBudget,
 } from '../src/services/chat/reply.js'
-import { CONTEXT_BUDGET_TOKENS, MAX_HISTORY_ROUNDS } from '../engine/config.js'
+import {
+  CONTEXT_BUDGET_TOKENS,
+  MAX_HISTORY_ROUNDS,
+  SEED_TURNS_ROUNDS,
+} from '../engine/config.js'
 import type { AssistantMessage, Message, UserMessage } from '../src/services/chat/types.js'
 
 const text = (n: number, seed: string) => {
@@ -81,9 +85,26 @@ describe('toRequestMessages 预算执行器', () => {
     expect(out.filter((m) => m.role === 'assistant')).toHaveLength(MAX_HISTORY_ROUNDS)
   })
 
-  it('稳定段吃满预算：历史被裁到最近几轮，且仍是整轮', () => {
-    // 事件 30→60 后稳定段满容量实测 6537 token（A3），8000×0.9 的执行口径下只剩 ~600 给历史
-    const out = toRequestMessages(rounds(20), question, undefined, undefined, budget(6537))
+  it('长对话还原 v1：新预算装得下 12 轮长 seed，旧预算装不下', () => {
+    const seed = Array.from({ length: SEED_TURNS_ROUNDS * 2 }, (_, i) => ({
+      role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      text: text(577, `原声${i}`),
+    }))
+    const kept = (out: ReturnType<typeof toRequestMessages>) =>
+      new Set(out.map((m) => (typeof m.content === 'string' ? m.content : '')))
+    const now = kept(toRequestMessages([], question, undefined, undefined, budget(2000), seed))
+    for (const s of seed) {
+      expect(now.has(s.text)).toBe(true)
+    }
+    const old = kept(
+      toRequestMessages([], question, undefined, undefined, budget(2000, 7200), seed)
+    )
+    expect(seed.some((s) => !old.has(s.text))).toBe(true)
+  })
+
+  it('预算只剩约 500 token：历史被裁到最近几轮，且仍是整轮', () => {
+    // 稳定段满容量实测 6537 token（A3）；显式把整轮预算压到 6537+500，模拟紧预算
+    const out = toRequestMessages(rounds(20), question, undefined, undefined, budget(6537, 6537 + 500))
     const users = out.filter((m) => m.role === 'user')
     const assistants = out.filter((m) => m.role === 'assistant')
     expect(assistants.length).toBe(users.length - 1) // 每轮成对；本轮的提问还没有回答

@@ -15,7 +15,7 @@ Found a bug? Please [open an issue](https://github.com/yuyuyuyi623/cloud-blanket
 ## What it does
 
 - **Distillation** — Import the ZIP exported from the official DeepSeek app, pick the conversations that really capture that person, and distill them (a few cents, about a minute) into structured memory: persona card, core memories, impressions, diary.
-- **Blanket mode** — Chat with the distilled persona. Each turn injects a stable segment (full persona memory, cache-friendly) plus a dynamic segment (topic-relevant memories retrieved by full-text search), so they remember how you met and what you talked about last week.
+- **Blanket mode** — Chat with the distilled persona. Each turn injects a stable segment (full persona memory, cache-friendly) plus a dynamic segment (topic-relevant original messages retrieved by full-text search), so they remember how you met and what you talked about last week. The longer the history, the more original messages each turn can carry (the per-turn ceiling was raised on 2026-12-22).
 - **Plain mode** — Plain chat without memories; for things that change (prices, versions, policies) it checks the latest information online first. Billed at DeepSeek's official rates straight from your key (no per-message price shown in the UI; the platform dashboard is the source of truth).
 - **Lantern mode (掌灯人)** — Connects to your own private standards repository on GitHub and answers "is this plugin / tool / practice worth using?" against your written standards. It searches for the latest information first, then answers like a normal chat: conclusion first, reasons and next step as needed. It does not report "matches" or dump a list of sources. It helps keep you grounded: it separates your own written standards from things found online or inferred by the AI, so you don't mistake someone else's point for a conclusion you reached together. It mentions a source and date inline only when it actually checked fresh information.
 - **Three categories** — The top of the sidebar has Blanket / Plain / Lantern. In Blanket, "New chat" offers "Import chat history" (available) and "Start from scratch" (placeholder, not built yet).
@@ -52,6 +52,7 @@ Step-by-step guide for beginners (Chinese): [tutorial chapter 8](https://cloud-b
 
 - Distillation is usage-based; the app shows an estimate before you start.
 - Blanket mode benefits from prompt caching: the stable segment is billed at cache-hit prices, so long-term input cost is far below plain chat.
+- To restore long conversations more faithfully, blanket mode can now carry more original messages per turn; actual input usage may be higher and is billed by DeepSeek's dashboard.
 - Lantern mode uses your own key and is billed at DeepSeek's official rates like plain chat; reading the standards repository itself is free.
 
 ## Development

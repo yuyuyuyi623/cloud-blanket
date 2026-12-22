@@ -12,7 +12,7 @@ import {
   relativeDay,
   type HistoryLine,
 } from '../engine/context.js';
-import { SEARCH_MAX_RESULTS } from '../engine/config.js';
+import { SEARCH_MAX_CHARS, SEARCH_MAX_RESULTS } from '../engine/config.js';
 import { normalizePack, type MemoryPack } from '../engine/pack.js';
 import type { SearchResult } from '../engine/fts.js';
 
@@ -87,15 +87,15 @@ describe('buildDynamicSegment（R2 配额）', () => {
     score: 20 - i,
   }));
 
-  it('最多 8 条（SEARCH_MAX_RESULTS）', () => {
+  it('最多 SEARCH_MAX_RESULTS 条', () => {
     const s = buildDynamicSegment(results);
     expect(s.split('\n- ').length - 1).toBeLessThanOrEqual(SEARCH_MAX_RESULTS);
   });
 
-  it('总字数硬上限 1200', () => {
+  it('总字数硬上限 SEARCH_MAX_CHARS', () => {
     const s = buildDynamicSegment(results);
     const body = s.split('\n').filter((l) => l.startsWith('- ')).join('');
-    expect(body.length).toBeLessThanOrEqual(1200);
+    expect(body.length).toBeLessThanOrEqual(SEARCH_MAX_CHARS);
   });
 
   it('无结果给占位（动态段永远存在，位置不变）', () => {
