@@ -3,8 +3,8 @@
  *
  * 收起态只有两样：本月百分比进度条 + 「当前为经济模式」一行——钱藏一层；
  * 点进度条展开具体花费（本月/今天/日均/余额/归因/明细，v2 经济方案 §3.2/§3.4 代码搬家）；
- * ⚙ 点开档位选择器：普通会话三档（普通/经济/专家，带预估 + 场景百分比，联网恒开模型判断）；
- *   被子会话用「思考强度滑轨 + 允许联网」两轴（2026-12-22 起，不思考档退役）。
+ * ⚙ 点开档位选择器：普通/掌灯人各自三档（普通/经济/专家，带预估 + 场景百分比，联网恒开模型判断）；
+ *   被子会话的「思考强度四档滑轨 + 允许联网二挡滑轨」常驻在账本下面，不做折叠、每床被子一份。
  *   两边的「显示思考过程」开关都是纯 UI：普通默认开、被子默认关。
  *
  * 判据沿用 v2 §3.2 拍板：「这个数字能不能一步换算回人民币？」——百分比是钱的音量调小，
@@ -18,6 +18,7 @@ import {
   blanketChatPrefs,
   setMonthlyReminderLine,
   setShowThinkingNormal,
+  setTeacherThinkingEffort,
   setThinkingEffort,
   useSettings,
   type ThinkingEffort,
@@ -75,9 +76,18 @@ export const LedgerPanel = () => {
   const t = useTranslate()
   const apiKey = useSettings((state) => state.apiKey)
   const thinkingEffort = useSettings((state) => state.thinkingEffort)
+  const teacherThinkingEffort = useSettings((state) => state.teacherThinkingEffort)
   const showThinkingNormal = useSettings((state) => state.showThinkingNormal)
   const reminderLine = useSettings((state) => state.monthlyReminderLine)
   const activeId = useChatStore((state) => state.activeId)
+  const teacher = useChatStore((state) => {
+    const id = state.activeId
+    if (!id) {
+      return false
+    }
+    const summary = state.sessions.find((session) => session.id === id)
+    return summary?.mode === 'teacher' || state.sessionCache[id]?.mode === 'teacher'
+  })
   const blanketList = useBlankets((state) => state.list)
   /** 当前会话是不是被子模式：是 → 新两轴设置，否 → 全局三档 */
   const blanket = blanketList.find(
@@ -201,24 +211,27 @@ export const LedgerPanel = () => {
             : 'ledgerModeConsolidate'
     )
 
-  /** 当前生效档位的名字（当前模式行）：被子显示「思考强度 · 联网」，普通显示三档 */
+  /** 当前生效档位的名字（当前模式行）：被子显示「思考强度 · 联网」，普通/掌灯人显示三档 */
   const blanketThinkingLabel = blanketPrefs
     ? t(
-        blanketPrefs.thinking === 'low'
-          ? 'blanketThinkingEco'
-          : blanketPrefs.thinking === 'high'
-            ? 'blanketThinkingDeep'
-            : 'blanketThinkingExpert'
+        blanketPrefs.thinking === 'off'
+          ? 'blanketThinkingOff'
+          : blanketPrefs.thinking === 'low'
+            ? 'blanketThinkingEco'
+            : blanketPrefs.thinking === 'high'
+              ? 'blanketThinkingDeep'
+              : 'blanketThinkingExpert'
       )
     : ''
+  const activeNormalEffort = teacher ? teacherThinkingEffort : thinkingEffort
   const currentGearLabel = blanketPrefs
     ? `${blanketThinkingLabel} · ${t(
         blanketPrefs.search ? 'blanketSearchOnShort' : 'blanketSearchOffShort'
       )}`
     : t(
-        thinkingEffort === 'off'
+        activeNormalEffort === 'off'
           ? 'gearNormalLabel'
-          : thinkingEffort === 'low'
+          : activeNormalEffort === 'low'
             ? 'gearEcoLabel'
             : 'gearExpertLabel'
       )
@@ -265,7 +278,14 @@ export const LedgerPanel = () => {
       },
     },
   ]
-  const currentGear: ThinkingEffort = thinkingEffort
+  const currentGear: ThinkingEffort = activeNormalEffort
+  const setCurrentEffort = (effort: ThinkingEffort) => {
+    if (teacher) {
+      setTeacherThinkingEffort(effort)
+    } else {
+      setThinkingEffort(effort)
+    }
+  }
 
   return (
     <div className={styles.ledgerBlock}>
@@ -421,24 +441,25 @@ export const LedgerPanel = () => {
         <span className={styles.ledgerModeLabel}>
           {t('usageCurrentMode', { mode: currentGearLabel })}
         </span>
-        <button
-          type="button"
-          className={styles.ledgerRefresh}
-          aria-expanded={gearOpen}
-          onClick={() => setGearOpen((value) => !value)}
-        >
-          {t('usageGearSettings')}
-        </button>
+        {blanket ? null : (
+          <button
+            type="button"
+            className={styles.ledgerRefresh}
+            aria-expanded={gearOpen}
+            onClick={() => setGearOpen((value) => !value)}
+          >
+            {t('usageGearSettings')}
+          </button>
+        )}
       </div>
 
-      {/* 档位选择器：普通三档带预估+场景百分比；被子四档只带解释（§二/§四） */}
-      {gearOpen ? (
-        blanket ? (
-          <>
-            <BlanketChatSettings blanket={blanket} />
-            <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
-          </>
-        ) : (
+      {/* 被子设置常驻在账本下面；普通/掌灯人仍是可折叠的设置 */}
+      {blanket ? (
+        <>
+          <BlanketChatSettings blanket={blanket} />
+          <p className={styles.ledgerNote}>{t('usageModeCostNote')}</p>
+        </>
+      ) : gearOpen ? (
           <>
             <div role="radiogroup" aria-label={t('usageGearSettings')} className={styles.styleSwitch}>
               {gearOptions.map((option) => (
@@ -450,7 +471,7 @@ export const LedgerPanel = () => {
                   className={
                     currentGear === option.value ? styles.styleOptionActive : styles.styleOption
                   }
-                  onClick={() => setThinkingEffort(option.value)}
+                  onClick={() => setCurrentEffort(option.value)}
                 >
                   {t(option.labelKey)}
                 </button>
@@ -498,7 +519,6 @@ export const LedgerPanel = () => {
             </div>
             <p className={styles.ledgerNote}>{t('showThinkingNote')}</p>
           </>
-        )
       ) : null}
     </div>
   )

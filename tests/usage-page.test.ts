@@ -24,6 +24,7 @@ import {
   DEFAULT_BLANKET_CHAT_PREFS,
   blanketChatPrefs,
   blanketReplyParams,
+  setTeacherThinkingEffort,
   setThinkingEffort,
   setShowThinkingNormal,
   setShowThinkingBlanket,
@@ -234,7 +235,7 @@ describe('思考强度档位（档位重做方案 2026-11-27）', () => {
     expect(blanketChatPrefs({})).toEqual({ thinking: 'low', search: false });
   });
 
-  it('新字段优先于旧 chatGear；被子请求思考恒开、强度按当前值', () => {
+  it('新字段优先于旧 chatGear；被子请求按当前思考档位', () => {
     expect(
       blanketChatPrefs({ chatGear: 'roleplay', chatThinking: 'high', chatSearch: true })
     ).toEqual({ thinking: 'high', search: true });
@@ -243,6 +244,35 @@ describe('思考强度档位（档位重做方案 2026-11-27）', () => {
       effort: 'max',
       search: false,
     });
+  });
+
+  it('被子不思考档可选，联网独立', () => {
+    expect(blanketChatPrefs({ chatThinking: 'off', chatSearch: true })).toEqual({
+      thinking: 'off',
+      search: true,
+    });
+    expect(blanketReplyParams({ chatThinking: 'off', chatSearch: false })).toEqual({
+      thinking: false,
+      search: false,
+    });
+    expect(blanketReplyParams({ chatThinking: 'off', chatSearch: true })).toEqual({
+      thinking: false,
+      search: true,
+    });
+  });
+
+  it('普通对话和掌灯人的思考强度分开存，互不影响', () => {
+    setTeacherThinkingEffort('max');
+    setThinkingEffort('low');
+    expect(useSettings.getState().teacherThinkingEffort).toBe('max');
+    expect(useSettings.getState().thinkingEffort).toBe('low');
+    setThinkingEffort('max');
+    expect(useSettings.getState().teacherThinkingEffort).toBe('max');
+    setTeacherThinkingEffort('off');
+    expect(useSettings.getState().thinkingEffort).toBe('max');
+    expect(useSettings.getState().teacherThinkingEffort).toBe('off');
+    setThinkingEffort('low');
+    setTeacherThinkingEffort('low');
   });
 });
 

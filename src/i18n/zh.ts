@@ -400,22 +400,24 @@ export const zh = {
   blanketGearDeepHint: '写作型、要琢磨措辞的被子用这档——长剧情接得住、回信更用心，但回得慢',
   blanketGearEcoHint: '助理型被子日常问答用这档，模型自己决定查不查',
   blanketGearExpertHint: '专家型被子查证调研用这档，边想边查最贵',
-  blanketChatSettingsTitle: '聊天设置',
+  blanketChatSettingsTitle: '被子聊天设置',
+  blanketChatScopeNote: '只影响当前这床被子。',
   blanketThinkingTitle: '思考强度',
+  blanketThinkingOff: '不思考',
   blanketThinkingEco: '经济',
   blanketThinkingDeep: '深思',
   blanketThinkingExpert: '专家',
-  blanketThinkingEcoShort: '快答 · 确认 · 短文案',
-  blanketThinkingDeepShort: '长对话 · 陪伴 · 写作',
-  blanketThinkingExpertShort: '难题 · 查证 · 重要决定',
-  blanketThinkingEcoHint: '思考链短，最快最省。适合简单问答、确认事实、短文案和翻译。',
+  blanketThinkingOffHint:
+    '例：“这报错啥意思？”“帮我把这句翻成英文”。简单问答、确认事实、短文案、翻译，秒回最省。',
+  blanketThinkingEcoHint:
+    '例：“把这段总结成三条”“这个库最新版要求是什么”。日常问答、轻判断。',
   blanketThinkingDeepHint:
-    '先想后答，最像网页版深度思考，默认档。适合陪伴聊天、长对话、技术讨论、方案取舍、写作和回忆整理。',
+    '例：“团子和天气先做哪个，给个判断”“把这段长聊整理成人物卡”。先想后答，最像网页版深度思考，默认档；适合陪伴、长对话、技术讨论、写作、回忆整理。',
   blanketThinkingExpertHint:
-    '思考拉到最高，最慢也最贵。适合难题排查、查证调研、合同核对、重要决定和多步推理。',
+    '例：“这个偶发死锁怎么查？”“三个方案对比，给依据和风险”。思考拉满，最慢最贵；适合难题排查、查证调研、合同核对、重要决定。',
   blanketSearchTitle: '允许联网搜索',
   blanketSearchHint:
-    '只是允许，不是每轮都搜；搜不搜由它自己判断。查新闻、天气、价格、政策时打开；人设型被子建议关，免得突然报网址。',
+    '只是允许，不是每轮都搜；搜不搜由它自己判断。例：“查一下这个库最新版有没有坑”“今天天气怎么样”。查新闻、天气、价格、政策时打开；人设型被子建议关，免得突然报网址。',
   blanketSearchOn: '开',
   blanketSearchOff: '关',
   blanketSearchOnShort: '联网开',

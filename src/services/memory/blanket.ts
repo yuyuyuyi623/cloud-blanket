@@ -10,7 +10,7 @@
  */
 
 import type { Message, Session } from '../chat/types.js'
-import type { BlanketGear, EffortLevel } from '../settings.js'
+import type { BlanketGear, BlanketThinking } from '../settings.js'
 import { buildDynamicSegment } from '../../../engine/context.js'
 import {
   InvertedIndex,
@@ -48,7 +48,7 @@ export interface BlanketRecord {
    * 被子聊天设置（2026-12-22 起）：思考强度 + 是否允许联网，覆盖全局设置。
    * 旧被子没有这两个字段时，由 blanketChatPrefs 按旧 chatGear 四档迁移。
    */
-  chatThinking?: EffortLevel
+  chatThinking?: BlanketThinking
   chatSearch?: boolean
   /**
    * 旧四档（2026-11-27）：roleplay / deep / eco / expert。

@@ -965,12 +965,13 @@ export const continueReply = (sessionId: string, messageId: string) => {
   ) {
     return
   }
-  const { thinkingEffort } = useSettings.getState()
+  const { thinkingEffort, teacherThinkingEffort } = useSettings.getState()
+  const fallbackEffort = session.mode === 'teacher' ? teacherThinkingEffort : thinkingEffort
   const reply: AssistantMessage = {
     ...previous,
     // 未记录请求配置的回复，续写时使用默认模型和当前档位。
     model: previous.model ?? MODEL,
-    thinking: previous.thinking ?? thinkingEffort !== 'off',
+    thinking: previous.thinking ?? fallbackEffort !== 'off',
     thinkingEffort: previous.thinkingEffort,
     search: previous.search ?? true,
     status: 'pending',
@@ -1302,7 +1303,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     request.params ??
     (blanket
       ? blanketReplyParams(blanket)
-      : normalReplyParams(useSettings.getState().thinkingEffort))
+      : normalReplyParams(
+          teacher
+            ? useSettings.getState().teacherThinkingEffort
+            : useSettings.getState().thinkingEffort
+        ))
   let reply: AssistantMessage = {
     ...initial,
     thinking: params.thinking,

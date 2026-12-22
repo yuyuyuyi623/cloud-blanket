@@ -407,23 +407,24 @@ export const en = {
     'For writing-style blankets that weigh every word — keeps long storylines consistent and replies more careful, but slower',
   blanketGearEcoHint: 'For assistant-type blankets: everyday Q&A, the model decides whether to search',
   blanketGearExpertHint: 'For expert-type blankets doing research and verification; searches while thinking, most expensive',
-  blanketChatSettingsTitle: 'Chat settings',
+  blanketChatSettingsTitle: 'Blanket chat settings',
+  blanketChatScopeNote: 'Applies to this blanket only.',
   blanketThinkingTitle: 'Thinking effort',
+  blanketThinkingOff: 'No thinking',
   blanketThinkingEco: 'Economy',
   blanketThinkingDeep: 'Thoughtful',
   blanketThinkingExpert: 'Expert',
-  blanketThinkingEcoShort: 'Quick · confirm · short copy',
-  blanketThinkingDeepShort: 'Long chats · company · writing',
-  blanketThinkingExpertShort: 'Hard problems · research · big decisions',
   blanketThinkingEcoHint:
-    'Short thinking chain, fastest and cheapest. Good for simple Q&A, fact checks, short copy and translation.',
+    'E.g. “Summarize this in three points”, “What does this library’s latest version require?”. Everyday Q&A and light judgment.',
+  blanketThinkingOffHint:
+    'E.g. “What does this error mean?”, “Translate this sentence into English”. Simple Q&A, fact checks, short copy and translation; instant and cheapest.',
   blanketThinkingDeepHint:
-    'Thinks before answering, closest to the web version’s DeepThink, and the default. Good for companion chats, long conversations, technical discussion, trade-offs, writing and sorting memories.',
+    'E.g. “Build the cat system or the weather system first?”, “Turn this long chat into a character card”. Thinks before answering, closest to the web version’s DeepThink, and the default; good for company, long conversations, technical discussion, writing and sorting memories.',
   blanketThinkingExpertHint:
-    'Maximum thinking, slowest and costliest. Good for hard debugging, research and verification, contract checks, important decisions and multi-step reasoning.',
+    'E.g. “How do I debug this intermittent deadlock?”, “Compare three options with evidence and risks”. Maximum thinking, slowest and costliest; good for hard debugging, research and verification, contract checks and important decisions.',
   blanketSearchTitle: 'Allow web search',
   blanketSearchHint:
-    'This only permits search; it is not run every turn — the model decides. Turn on for news, weather, prices and policies. For persona blankets, keep it off so she doesn’t suddenly drop links.',
+    'This only permits search; it is not run every turn — the model decides. E.g. “Any known issues in the latest version of this library?”, “What’s the weather today?”. Turn on for news, weather, prices and policies; for persona blankets, keep it off so she doesn’t suddenly drop links.',
   blanketSearchOn: 'On',
   blanketSearchOff: 'Off',
   blanketSearchOnShort: 'Web on',

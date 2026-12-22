@@ -3,7 +3,6 @@ import { useTranslate } from '../../i18n/index.js'
 import { openBlanketChat } from '../../services/chat/blanketChat.js'
 import { removeBlanket, updateBlanket, updatePack } from '../../services/memory/blanketStore.js'
 import type { BlanketRecord } from '../../services/memory/blanket.js'
-import { BlanketChatSettings } from './BlanketChatSettings.js'
 import { exportBlanketMarkdown } from './exportBlanket.js'
 import { formatDate } from '../../utils/format.js'
 import { Button } from '../base/Button.js'
@@ -49,9 +48,6 @@ export const BlanketDetail = ({ blanket, onClose }: { blanket: BlanketRecord; on
           <span>·</span>
           {t('blanketEditHint')}
         </div>
-
-        {/* 聊天设置（2026-12-22）：思考强度滑轨 + 允许联网；每床被子单独存 */}
-        <BlanketChatSettings blanket={blanket} />
 
         <TextSection
           title={t('blanketDetailPersona')}

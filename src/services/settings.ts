@@ -12,8 +12,10 @@ export type BlanketStyle = 'warm' | 'plain'
 
 /** 思考强度（普通模式档位）：off=普通（秒出）/ low=经济（默认，短思考链）/ max=专家（档位重做方案 2026-11-27） */
 export type ThinkingEffort = 'off' | 'low' | 'max'
-/** 请求用的思考力度；被子深思档用 high（不在普通档位里出现） */
+/** 请求用的思考力度；普通模式不含 high，被子四档滑轨含 high（深思） */
 export type EffortLevel = 'low' | 'high' | 'max'
+/** 被子思考强度：四档含 off（2026-12-22 加回，用户自定义；默认仍 thinking） */
+export type BlanketThinking = 'off' | EffortLevel
 
 /**
  * 旧被子四档预设（2026-11-27）。新被子改成「思考强度 + 允许联网」两轴后，
@@ -49,13 +51,16 @@ export const gearReplyParams = (gear: BlanketGear): ReplyParams => {
   }
 }
 
-/** 新被子设置：思考强度（不再有 off）+ 是否允许联网（搜不搜仍由模型判断） */
-export type BlanketChatPrefs = { thinking: EffortLevel; search: boolean }
+/** 新被子设置：思考强度（含 off）+ 是否允许联网（搜不搜仍由模型判断） */
+export type BlanketChatPrefs = { thinking: BlanketThinking; search: boolean }
 
 /** 新被子默认：深思（high）+ 允许联网（2026-12-22 拍板；和网页版的深度思考习惯对齐） */
 export const DEFAULT_BLANKET_CHAT_PREFS: BlanketChatPrefs = { thinking: 'high', search: true }
 
-/** 旧四档 → 新两轴：不思考的旧档升到最低思考 low；旧联网选择保持原样 */
+/**
+ * 旧四档 → 新两轴：不思考的旧档按上一版拍板升到最低思考 low；旧联网选择保持原样。
+ * 2026-12-22 加回「不思考」可选档，但旧数据不自动恢复成不思考；用户想要最短可以手动滑到最左。
+ */
 const LEGACY_BLANKET_GEAR_PREFS: Record<BlanketGear, BlanketChatPrefs> = {
   roleplay: { thinking: 'low', search: false },
   deep: { thinking: 'high', search: false },
@@ -69,7 +74,7 @@ const LEGACY_BLANKET_GEAR_PREFS: Record<BlanketGear, BlanketChatPrefs> = {
  * 新被子在创建时显式写 chatThinking/chatSearch，所以不会掉进这个旧默认。
  */
 export const blanketChatPrefs = (record: {
-  chatThinking?: EffortLevel
+  chatThinking?: BlanketThinking
   chatSearch?: boolean
   chatGear?: BlanketGear
 }): BlanketChatPrefs => {
@@ -79,14 +84,16 @@ export const blanketChatPrefs = (record: {
   return LEGACY_BLANKET_GEAR_PREFS[record.chatGear ?? 'roleplay']
 }
 
-/** 被子会话的请求参数：思考恒开，强度按新设置；联网按开关（只是允许） */
+/** 被子会话的请求参数：off 时关思考；其余按强度；联网按开关（只是允许） */
 export const blanketReplyParams = (record: {
-  chatThinking?: EffortLevel
+  chatThinking?: BlanketThinking
   chatSearch?: boolean
   chatGear?: BlanketGear
 }): ReplyParams => {
   const prefs = blanketChatPrefs(record)
-  return { thinking: true, effort: prefs.thinking, search: prefs.search }
+  return prefs.thinking === 'off'
+    ? { thinking: false, search: prefs.search }
+    : { thinking: true, effort: prefs.thinking, search: prefs.search }
 }
 
 /** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、思考强度档位与思考链显示开关、侧边栏收起状态 */
@@ -99,6 +106,8 @@ type Settings = {
   ttsVoice: TtsVoice
   /** 普通模式思考强度档位；联网恒开，不再单独存 search 开关 */
   thinkingEffort: ThinkingEffort
+  /** 掌灯人思考强度：和普通对话分开存（2026-12-22 拍板）；联网同样恒开 */
+  teacherThinkingEffort: ThinkingEffort
   /** 思考链显示开关（纯 UI，不影响请求与账单）：普通模式默认开 */
   showThinkingNormal: boolean
   /** 思考链显示开关：被子模式默认关（人设不当众露思考独白） */
@@ -116,6 +125,7 @@ const KEYS = {
   blanketStyle: 'chat-demo:blanket-style',
   ttsVoice: 'chat-demo:tts-voice',
   thinkingEffort: 'chat-demo:thinking-effort',
+  teacherThinkingEffort: 'chat-demo:teacher-thinking-effort',
   showThinkingNormal: 'chat-demo:show-thinking-normal',
   showThinkingBlanket: 'chat-demo:show-thinking-blanket',
   siderCollapsed: 'chat-demo:sider-collapsed',
@@ -214,6 +224,20 @@ const initialThinkingEffort = (): ThinkingEffort => {
   return read(LEGACY_THINKING_KEY) === 'true' ? 'max' : 'low'
 }
 
+/**
+ * 掌灯人思考强度初值：有独立键就用自己的；第一次升级时继承普通对话当时的档位并落盘，
+ * 之后两边各改各的——不能每次加载都跟着普通对话走，否则不算分离。
+ */
+const initialTeacherThinkingEffort = (): ThinkingEffort => {
+  const saved = read(KEYS.teacherThinkingEffort)
+  if (saved === 'off' || saved === 'low' || saved === 'max') {
+    return saved
+  }
+  const inherited = initialThinkingEffort()
+  write(KEYS.teacherThinkingEffort, inherited)
+  return inherited
+}
+
 /** 思考链显示开关初值：普通默认开、被子默认关（2026-11-27 拍板） */
 const initialFlag = (key: string, fallback: boolean): boolean => {
   const saved = read(key)
@@ -228,6 +252,7 @@ export const useSettings = create<Settings>(() => ({
   blanketStyle: initialBlanketStyle(),
   ttsVoice: initialTtsVoice(),
   thinkingEffort: initialThinkingEffort(),
+  teacherThinkingEffort: initialTeacherThinkingEffort(),
   showThinkingNormal: initialFlag(KEYS.showThinkingNormal, true),
   showThinkingBlanket: initialFlag(KEYS.showThinkingBlanket, false),
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
@@ -268,6 +293,11 @@ export const setApiKey = (apiKey: string | null) => {
 export const setThinkingEffort = (thinkingEffort: ThinkingEffort) => {
   write(KEYS.thinkingEffort, thinkingEffort)
   useSettings.setState({ thinkingEffort })
+}
+
+export const setTeacherThinkingEffort = (teacherThinkingEffort: ThinkingEffort) => {
+  write(KEYS.teacherThinkingEffort, teacherThinkingEffort)
+  useSettings.setState({ teacherThinkingEffort })
 }
 
 export const setShowThinkingNormal = (showThinkingNormal: boolean) => {
